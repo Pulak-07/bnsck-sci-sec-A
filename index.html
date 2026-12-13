@@ -93,6 +93,17 @@
       transition: all 0.3s ease;
     }
 
+    @media (max-width: 767px) {
+      .pill-navbar {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+
     .pill-nav-avatar {
       position: relative;
       border-radius: 9999px;
@@ -450,14 +461,13 @@
 
   <!-- FLOATING NAVIGATION BAR WITH DYNAMIC MOVING PILL (DESKTOP) & HAMBURGER MENU (MOBILE) -->
   <header id="unified-navbar" class="fixed top-3 sm:top-5 left-0 w-full z-50 px-3 sm:px-6 pointer-events-none flex flex-col items-center">
-    <div class="pill-navbar inline-flex items-center justify-between md:justify-start px-3 sm:px-4 py-1.5 sm:py-2 pointer-events-auto w-full max-w-[94vw] md:w-auto md:max-w-max mx-auto shadow-2xl">
+    <div class="pill-navbar inline-flex items-center justify-between md:justify-start px-3 sm:px-4 py-1.5 sm:py-2 pointer-events-auto w-full max-w-[94vw] md:w-auto md:max-w-max mx-auto md:shadow-2xl">
       
       <!-- Brand Identifier -->
       <a href="#hero" class="flex items-center gap-2.5 group flex-shrink-0" title="BNSCK HSC 2027 Science Section A">
         <div class="w-9 h-9 sm:w-11 sm:h-11 pill-nav-avatar bg-slate-950/90 border-2 border-cyan-400 flex items-center justify-center p-1 flex-shrink-0 overflow-hidden relative">
           <img id="nav-logo-img" src="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png" alt="BNSCK Logo" class="w-full h-full object-contain drop-shadow-[0_0_8px_rgba(0,229,255,0.7)] transition-transform duration-300 group-hover:scale-110" />
         </div>
-        <span class="md:hidden text-xs font-extrabold tracking-wider text-white uppercase">BNSCK <span class="text-cyan-400">HSC '27</span></span>
       </a>
 
       <div class="hidden md:block w-3 sm:w-4 flex-shrink-0"></div>
@@ -479,11 +489,11 @@
       </nav>
 
       <!-- Mobile Hamburger Button -->
-      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" aria-label="Toggle Menu" aria-expanded="false" class="md:hidden w-9 h-9 rounded-full bg-slate-900/90 border border-cyan-400/40 text-cyan-300 hover:text-white hover:bg-cyan-500/20 flex items-center justify-center transition flex-shrink-0">
-        <svg id="mobile-menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" aria-label="Toggle Menu" aria-expanded="false" class="md:hidden w-9 h-9 text-cyan-300 hover:text-white flex items-center justify-center transition flex-shrink-0 focus:outline-none">
+        <svg id="mobile-menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
-        <svg id="mobile-menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg id="mobile-menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
         </svg>
       </button>
