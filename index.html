@@ -448,21 +448,22 @@
     </div>
   </div>
 
-  <!-- FLOATING NAVIGATION BAR WITH DYNAMIC MOVING PILL -->
-  <header id="unified-navbar" class="fixed top-3 sm:top-5 left-0 w-full z-50 px-3 sm:px-6 pointer-events-none flex justify-center">
-    <div class="pill-navbar inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 pointer-events-auto max-w-[96vw] sm:max-w-max mx-auto shadow-2xl">
+  <!-- FLOATING NAVIGATION BAR WITH DYNAMIC MOVING PILL (DESKTOP) & HAMBURGER MENU (MOBILE) -->
+  <header id="unified-navbar" class="fixed top-3 sm:top-5 left-0 w-full z-50 px-3 sm:px-6 pointer-events-none flex flex-col items-center">
+    <div class="pill-navbar inline-flex items-center justify-between md:justify-start px-3 sm:px-4 py-1.5 sm:py-2 pointer-events-auto w-full max-w-[94vw] md:w-auto md:max-w-max mx-auto shadow-2xl">
       
       <!-- Brand Identifier -->
-      <a href="#hero" class="flex items-center group flex-shrink-0" title="BNSCK HSC 2027 Science Section A">
+      <a href="#hero" class="flex items-center gap-2.5 group flex-shrink-0" title="BNSCK HSC 2027 Science Section A">
         <div class="w-9 h-9 sm:w-11 sm:h-11 pill-nav-avatar bg-slate-950/90 border-2 border-cyan-400 flex items-center justify-center p-1 flex-shrink-0 overflow-hidden relative">
           <img id="nav-logo-img" src="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png" alt="BNSCK Logo" class="w-full h-full object-contain drop-shadow-[0_0_8px_rgba(0,229,255,0.7)] transition-transform duration-300 group-hover:scale-110" />
         </div>
+        <span class="md:hidden text-xs font-extrabold tracking-wider text-white uppercase">BNSCK <span class="text-cyan-400">HSC '27</span></span>
       </a>
 
-      <div class="w-3 sm:w-4 flex-shrink-0"></div>
+      <div class="hidden md:block w-3 sm:w-4 flex-shrink-0"></div>
       
-      <!-- Navigation Pill Links -->
-      <nav id="nav-pill-links" class="nav-links-scroll flex items-center space-x-1 overflow-x-auto py-0.5 px-0.5 max-w-[70vw] sm:max-w-none text-xs sm:text-sm tracking-wide">
+      <!-- Desktop Navigation Pill Links -->
+      <nav id="nav-pill-links" class="hidden md:flex nav-links-scroll items-center space-x-1 overflow-x-auto py-0.5 px-0.5 text-xs sm:text-sm tracking-wide">
         <a href="#hero" class="pill-nav-item active-pill" data-target="hero">Home</a>
         <a href="#notices" class="pill-nav-item flex items-center gap-1.5" data-target="notices">
           <span>Notices</span>
@@ -477,6 +478,34 @@
         <a id="nav-contact-link" href="mailto:admin@sec-a-bnsck27.info.mp" class="pill-nav-item text-cyan-300 hover:text-white">Contact</a>
       </nav>
 
+      <!-- Mobile Hamburger Button -->
+      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" aria-label="Toggle Menu" aria-expanded="false" class="md:hidden w-9 h-9 rounded-full bg-slate-900/90 border border-cyan-400/40 text-cyan-300 hover:text-white hover:bg-cyan-500/20 flex items-center justify-center transition flex-shrink-0">
+        <svg id="mobile-menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+        <svg id="mobile-menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+    </div>
+
+    <!-- Mobile Dropdown Navigation Drawer -->
+    <div id="mobile-nav-drawer" class="md:hidden hidden w-full max-w-[94vw] mt-2 glass-panel rounded-3xl border border-cyan-400/35 bg-slate-950/95 p-3 shadow-[0_15px_35px_rgba(0,0,0,0.85)] pointer-events-auto">
+      <nav class="flex flex-col space-y-1 text-sm font-semibold">
+        <a href="#hero" onclick="closeMobileMenu()" class="pill-nav-item active-pill text-center py-2.5" data-target="hero">Home</a>
+        <a href="#notices" onclick="closeMobileMenu()" class="pill-nav-item flex items-center justify-center gap-1.5 py-2.5" data-target="notices">
+          <span>Notices</span>
+          <span id="mobile-nav-notice-indicator" class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping hidden"></span>
+        </a>
+        <a href="#about-us" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="about-us">About Us (Sec A)</a>
+        <a href="#students" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="students">Students</a>
+        <a href="#teachers" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="teachers">Faculty</a>
+        <a href="#timeline" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="timeline">Journey</a>
+        <a href="#memories" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="memories">Capsule</a>
+        <a href="#gallery" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5" data-target="gallery">Gallery</a>
+        <a id="mobile-nav-contact-link" href="mailto:admin@sec-a-bnsck27.info.mp" onclick="closeMobileMenu()" class="pill-nav-item text-center py-2.5 text-cyan-300 hover:text-white">Contact</a>
+      </nav>
     </div>
   </header>
 
@@ -978,6 +1007,9 @@
         const navContact = document.getElementById('nav-contact-link');
         if (navContact) navContact.href = mailHref;
 
+        const mobileNavContact = document.getElementById('mobile-nav-contact-link');
+        if (mobileNavContact) mobileNavContact.href = mailHref;
+
         const footerMail = document.getElementById('footer-contact-mail');
         if (footerMail) { footerMail.href = mailHref; footerMail.textContent = cfg.contact.email; }
 
@@ -1281,9 +1313,14 @@
       });
 
       const navIndicator = document.getElementById('nav-notice-indicator');
+      const mobileNavIndicator = document.getElementById('mobile-nav-notice-indicator');
       if (navIndicator) {
         if (popItem) navIndicator.classList.remove('hidden');
         else navIndicator.classList.add('hidden');
+      }
+      if (mobileNavIndicator) {
+        if (popItem) mobileNavIndicator.classList.remove('hidden');
+        else mobileNavIndicator.classList.add('hidden');
       }
 
       if (popItem) {
@@ -1551,7 +1588,6 @@
       rollEl.textContent = `Roll: ${s.roll} • Science Section A`;
       bioEl.textContent = s.bio || "Member of HSC 2027 Science Section A, Kaptai.";
 
-      // Remove any existing modal transfer stamp before rendering
       const existingStamp = photoContainer.querySelector('.transfer-watermark-overlay');
       if (existingStamp) existingStamp.remove();
 
@@ -1816,7 +1852,7 @@
     }
 
     // =========================================================================
-    // TIMELINE, CAPSULE & GALLERY (WITH YOUTUBE VIDEO SUPPORT)
+    // TIMELINE, CAPSULE & GALLERY (WITH YOUTUBE SUPPORT)
     // =========================================================================
     function renderTimeline() {
       const el = document.getElementById('timeline-container');
@@ -1847,30 +1883,30 @@
       if (!el) return;
       el.innerHTML = GALLERY_DATA.map((item, idx) => {
         const ytId = getYouTubeId(item.url);
-        const isVideo = Boolean(ytId);
-        const thumbUrl = isVideo
+        const thumbUrl = ytId
           ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
           : item.url;
+        const badgeText = item.tag || (ytId ? 'VIDEO' : 'CAMPUS');
 
         return `
-        <div class="clean-card overflow-hidden group cursor-pointer" onclick="openGalleryModal(${idx})">
-          <div class="h-48 bg-slate-900 overflow-hidden relative">
-            <img src="${thumbUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/600x400/020712/00e5ff?text=Kaptai+Memory'">
-            ${isVideo ? `
-              <div class="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                <div class="w-12 h-12 rounded-full bg-red-600/95 text-white flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.65)] group-hover:scale-110 transition-transform">
-                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <div class="clean-card overflow-hidden group cursor-pointer" onclick="openGalleryModal(${idx})">
+            <div class="h-48 bg-slate-900 overflow-hidden relative">
+              <img src="${thumbUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/600x400/020712/00e5ff?text=Kaptai+Memory'">
+              ${ytId ? `
+                <div class="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition-colors flex items-center justify-center">
+                  <div class="w-12 h-12 rounded-full bg-red-600/90 group-hover:bg-red-600 group-hover:scale-110 transition-all flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.65)]">
+                    <svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
                 </div>
-              </div>
-            ` : ''}
-            <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-black/80 text-[10px] font-bold text-cyan-300 uppercase border border-cyan-400/30">${escapeHtml(item.tag || (isVideo ? 'VIDEO' : 'CAMPUS'))}</span>
+              ` : ''}
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-black/80 text-[10px] font-bold text-cyan-300 uppercase border border-cyan-400/30">${escapeHtml(badgeText)}</span>
+            </div>
+            <div class="p-4">
+              <h4 class="text-sm font-bold text-white truncate group-hover:text-cyan-300 transition-colors">${escapeHtml(item.title)}</h4>
+              <p class="text-xs text-slate-300 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(item.description || item.desc || '')}</p>
+            </div>
           </div>
-          <div class="p-4">
-            <h4 class="text-sm font-bold text-white truncate group-hover:text-cyan-300 transition-colors">${escapeHtml(item.title)}</h4>
-            <p class="text-xs text-slate-300 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(item.description || item.desc || '')}</p>
-          </div>
-        </div>
-      `;
+        `;
       }).join('');
     }
 
@@ -1882,24 +1918,22 @@
       const videoWrapper = document.getElementById('gallery-modal-video-wrapper');
       const iframe = document.getElementById('gallery-modal-iframe');
       const ytActions = document.getElementById('gallery-modal-yt-actions');
-      const ytWatch = document.getElementById('gallery-modal-yt-watch');
-      const ytSub = document.getElementById('gallery-modal-yt-sub');
+      const ytWatchBtn = document.getElementById('gallery-modal-yt-watch');
+      const ytSubBtn = document.getElementById('gallery-modal-yt-sub');
 
       const ytId = getYouTubeId(item.url);
 
       if (ytId) {
-        // Show YouTube video player and action buttons
         imgWrapper.classList.add('hidden');
         videoWrapper.classList.remove('hidden');
-        ytActions.classList.remove('hidden');
         iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
-        ytWatch.href = `https://www.youtube.com/watch?v=${ytId}`;
-        ytSub.href = getYouTubeSubscribeUrl(item.channelUrl || item.channel_url, item.url);
+        ytWatchBtn.href = `https://www.youtube.com/watch?v=${ytId}`;
+        ytSubBtn.href = getYouTubeSubscribeUrl(item.channelUrl, `https://www.youtube.com/watch?v=${ytId}`);
+        ytActions.classList.remove('hidden');
       } else {
-        // Show standard image preview
         videoWrapper.classList.add('hidden');
-        ytActions.classList.add('hidden');
         iframe.src = '';
+        ytActions.classList.add('hidden');
         imgWrapper.classList.remove('hidden');
         document.getElementById('gallery-modal-img').src = item.url;
       }
@@ -1914,7 +1948,6 @@
     function closeGalleryModal() {
       const modal = document.getElementById('gallery-modal');
       const iframe = document.getElementById('gallery-modal-iframe');
-      // Stop YouTube video playback when modal closes
       if (iframe) iframe.src = '';
       if (modal) {
         modal.classList.add('hidden');
@@ -1926,7 +1959,6 @@
     // DATA FETCHERS (EXTERNAL GITHUB JSON OR SUPABASE)
     // =========================================================================
     async function loadExternalData() {
-      // 1. Optional GitHub Raw JSON Override
       if (APP_DATA.REMOTE_DATA_URL && APP_DATA.REMOTE_DATA_URL.trim() !== "") {
         try {
           const res = await fetch(APP_DATA.REMOTE_DATA_URL.trim());
@@ -1956,7 +1988,6 @@
         }
       }
 
-      // 2. Optional Supabase Live Sync
       if (!APP_DATA.supabase || !APP_DATA.supabase.enabled) return;
       const SUPABASE_URL = APP_DATA.supabase.url;
       const SUPABASE_KEY = APP_DATA.supabase.anonKey;
@@ -2007,8 +2038,35 @@
     }
 
     // =========================================================================
-    // SCROLLSPY & FLOATING PILL NAVBAR MOVING LOGIC
+    // MOBILE HAMBURGER MENU & SCROLLSPY LOGIC
     // =========================================================================
+    function toggleMobileMenu() {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      const openIcon = document.getElementById('mobile-menu-icon-open');
+      const closeIcon = document.getElementById('mobile-menu-icon-close');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (!drawer) return;
+
+      const isHidden = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !isHidden);
+      if (openIcon) openIcon.classList.toggle('hidden', isHidden);
+      if (closeIcon) closeIcon.classList.toggle('hidden', !isHidden);
+      if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function closeMobileMenu() {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      const openIcon = document.getElementById('mobile-menu-icon-open');
+      const closeIcon = document.getElementById('mobile-menu-icon-close');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (!drawer) return;
+
+      drawer.classList.add('hidden');
+      if (openIcon) openIcon.classList.remove('hidden');
+      if (closeIcon) closeIcon.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
     function handleScrollSync() {
       updateBackgroundOnScroll();
 
@@ -2037,7 +2095,9 @@
         if (target === currentSectionId) {
           if (!link.classList.contains('active-pill')) {
             link.classList.add('active-pill');
-            link.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            if (link.closest('#nav-pill-links')) {
+              link.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
           }
         } else {
           link.classList.remove('active-pill');
