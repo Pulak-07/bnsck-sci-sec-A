@@ -1,0 +1,3078 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png">
+  
+  <!-- Inter & Plus Jakarta Sans typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#040711',
+              900: '#090f1d',
+              850: '#0e172a',
+              800: '#142038',
+              700: '#1e2e4e',
+              600: '#334155',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- External libraries: Lucide Icons, Supabase JS, jsPDF -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090f1d; }
+    ::-webkit-scrollbar-thumb { background: #1e2e4e; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00e5ff; }
+    .fade-in { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glass-panel {
+      background: rgba(9, 15, 29, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- 1. SUPABASE AUTHENTICATION GATEWAY -->
+  <div id="loginView" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/95 backdrop-blur-xl">
+    <div class="w-full max-w-md bg-surface-900 border border-surface-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden fade-in">
+      <div class="flex items-center gap-3.5 mb-6">
+        <div class="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center border border-cyan-500/30 bg-surface-850 shrink-0">
+          <img src="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png" alt="BNSCK Logo" class="w-full h-full object-cover">
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-white tracking-tight">BNSCK Science HSC 27</h1>
+          <p class="text-xs text-cyan-400 font-mono">Administrative Control Console</p>
+        </div>
+      </div>
+
+      <div id="loginError" class="hidden mb-4 p-3 rounded-xl bg-rose-950/70 border border-rose-500/30 text-xs text-rose-200 flex items-center gap-2">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+        <span id="loginErrorMsg">Invalid email or password.</span>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Login Id</label>
+          <input type="email" id="loginEmail" required placeholder="Enter Your mail Address" 
+            class="w-full px-3.5 py-2.5 bg-surface-850 border border-surface-700 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password" 
+            class="w-full px-3.5 py-2.5 bg-surface-850 border border-surface-700 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <button type="submit" id="loginBtn"
+          class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold text-sm shadow-lg shadow-cyan-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60">
+          <span id="loginBtnText">Login</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MAIN APPLICATION SHELL -->
+  <div id="adminApp" class="hidden min-h-screen flex flex-col md:flex-row bg-surface-950">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-surface-900 border-r border-surface-700 flex flex-col justify-between transition-transform duration-200 -translate-x-full md:translate-x-0">
+      <div>
+        <div class="p-5 border-b border-surface-700 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center border border-cyan-500/30 bg-surface-850 shadow-md shrink-0">
+              <img src="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png" alt="BNSCK Logo" class="w-full h-full object-cover">
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white tracking-tight"> Admin</h2>
+              <p class="text-[10px] text-cyan-400 font-mono">HSC 2027 Sec A</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-400 p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="p-3 space-y-1">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-3 bg-cyan-600/20 text-cyan-300">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard</span>
+          </button>
+
+          <button onclick="switchTab('teachers')" data-tab="teachers" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-cyan-400"></i>
+              <span>Faculty & Mentors</span>
+            </div>
+            <span id="badgeTeachers" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-800 text-cyan-400 border border-surface-700">0</span>
+          </button>
+
+          <button onclick="switchTab('students')" data-tab="students" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+              <span>Students List</span>
+            </div>
+            <span id="badgeStudents" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-800 text-cyan-400 border border-surface-700">50</span>
+          </button>
+
+          <button onclick="switchTab('notices')" data-tab="notices" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="bell" class="w-4 h-4 text-amber-400"></i>
+              <span>Notices</span>
+            </div>
+            <span id="badgeNotices" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-800 text-cyan-400 border border-surface-700">0</span>
+          </button>
+
+          <button onclick="switchTab('timeline')" data-tab="timeline" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center gap-3">
+            <i data-lucide="calendar" class="w-4 h-4 text-emerald-400"></i>
+            <span>Timeline</span>
+          </button>
+
+          <button onclick="switchTab('capsule')" data-tab="capsule" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center gap-3">
+            <i data-lucide="archive" class="w-4 h-4 text-purple-400"></i>
+            <span>Time Capsule</span>
+          </button>
+
+          <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center gap-3">
+            <i data-lucide="image" class="w-4 h-4 text-pink-400"></i>
+            <span>Photo & Video Gallery</span>
+          </button>
+
+          <button onclick="switchTab('logs')" data-tab="logs" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="history" class="w-4 h-4 text-indigo-400"></i>
+              <span>Audit Logs</span>
+            </div>
+            <span id="badgeLogs" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-800 text-indigo-400 border border-surface-700">0</span>
+          </button>
+
+          <button onclick="switchTab('settings')" data-tab="settings" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center gap-3">
+            <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+            <span>Settings & Zoho Mail</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-surface-700 space-y-2">
+        <div class="px-3 py-2 rounded-xl bg-surface-850 flex items-center justify-between text-xs">
+          <div class="truncate">
+            <div id="userName" class="font-semibold text-white truncate">Administrator</div>
+            <a href="https://pulakchakma.dev.cv" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cyan-400 font-mono hover:underline flex items-center gap-1 font-bold">
+              <span>Dev: Pulak Chakma</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+            <div id="userEmailLabel" class="text-[10px] text-slate-400 font-mono truncate">admin@sec-a-bnsck27.info.mp</div>
+          </div>
+          <button onclick="handleLogout()" title="Sign Out" class="text-slate-400 hover:text-rose-400 p-1 cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-h-screen overflow-x-hidden">
+      
+      <!-- Top Navigation Bar -->
+      <header class="h-16 px-6 glass-panel border-b border-surface-700 sticky top-0 z-20 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-400 p-1.5 rounded-lg cursor-pointer">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center border border-cyan-500/30 bg-surface-850 shrink-0 md:hidden">
+              <img src="https://apiimage.astutebd.com/Uploads/bnsck/maincampus/About%20School//1072021113810AMzx.png" alt="BNSCK Logo" class="w-full h-full object-cover">
+            </div>
+            <div>
+              <h2 id="topBarTitle" class="text-sm font-bold text-white">Dashboard Overview</h2>
+              <p id="topBarSubtitle" class="text-[10px] text-slate-400">Class Section A direct control console</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Database Live Diagnostics Button -->
+          <button onclick="openDiagnosticsModal()" id="dbStatusBadge" class="px-2.5 py-1.5 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-[11px] font-mono flex items-center gap-2 cursor-pointer transition">
+            <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="dbStatusText" class="text-slate-300">Checking DB...</span>
+          </button>
+
+          <button onclick="launchZohoMail()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Zoho Webmail ↗</span>
+          </button>
+
+          <button onclick="loadSupabaseData(true)" class="px-3 py-1.5 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="refresh-cw" id="refreshIcon" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span class="hidden sm:inline">Sync DB</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="p-6 md:p-8 flex-1 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-pane space-y-6 fade-in">
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-surface-900 border border-surface-700 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Total Faculty</span>
+              <div id="statTeachers" class="text-2xl font-bold text-white font-mono mt-1">0</div>
+              <div class="text-[10px] text-cyan-400 mt-0.5">Faculty & Mentors</div>
+            </div>
+
+            <div class="bg-surface-900 border border-surface-700 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Total Students</span>
+              <div id="statStudents" class="text-2xl font-bold text-white font-mono mt-1">50</div>
+              <div class="text-[10px] text-cyan-400 mt-0.5">Section A Classmates</div>
+            </div>
+
+            <div class="bg-surface-900 border border-surface-700 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Live Notices</span>
+              <div id="statNotices" class="text-2xl font-bold text-white font-mono mt-1">0</div>
+              <div class="text-[10px] text-amber-400 mt-0.5">Bulletins & Popups</div>
+            </div>
+
+            <div class="bg-surface-900 border border-surface-700 rounded-2xl p-4">
+              <span class="text-xs text-slate-400">Gallery Media</span>
+              <div id="statGallery" class="text-2xl font-bold text-white font-mono mt-1">0</div>
+              <div class="text-[10px] text-purple-400 mt-0.5">Photos & YouTube Videos</div>
+            </div>
+
+            <div onclick="switchTab('logs')" class="bg-surface-900 border border-indigo-500/30 hover:border-indigo-400/60 rounded-2xl p-4 cursor-pointer transition">
+              <span class="text-xs text-slate-400">Audit Events</span>
+              <div id="statLogs" class="text-2xl font-bold text-white font-mono mt-1">0</div>
+              <div class="text-[10px] text-indigo-400 mt-0.5">Track Who Edited What →</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-surface-900 border border-surface-700 rounded-2xl p-5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                <span>Quick Operations</span>
+              </h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="openTeacherModal()" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
+                  <i data-lucide="graduation-cap" class="w-4 h-4 text-cyan-400 mb-1"></i>
+                  <div class="text-xs font-bold text-white">Add Teacher</div>
+                  <div class="text-[10px] text-slate-400">Contact & subject info</div>
+                </button>
+                <button onclick="openStudentModal()" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
+                  <i data-lucide="user-plus" class="w-4 h-4 text-sky-400 mb-1"></i>
+                  <div class="text-xs font-bold text-white">Add Student</div>
+                  <div class="text-[10px] text-slate-400">Roll & phone upsert</div>
+                </button>
+                <button onclick="generateStudentsPDF()" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
+                  <i data-lucide="file-text" class="w-4 h-4 text-emerald-400 mb-1"></i>
+                  <div class="text-xs font-bold text-white">PDF Creator</div>
+                  <div class="text-[10px] text-slate-400">Export student list</div>
+                </button>
+                <button onclick="switchTab('logs')" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
+                  <i data-lucide="history" class="w-4 h-4 text-indigo-400 mb-1"></i>
+                  <div class="text-xs font-bold text-white">View Audit Logs</div>
+                  <div class="text-[10px] text-slate-400">Editor email & diffs</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Database Synchronization Diagnostics Banner -->
+            <div class="bg-surface-900 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                  <i data-lucide="database" class="w-4 h-4"></i>
+                  <span>Supabase Sync Health</span>
+                </h3>
+                <button onclick="openDiagnosticsModal()" class="text-[11px] text-cyan-400 hover:underline font-mono">Run Full Diagnostics →</button>
+              </div>
+              <p class="text-xs text-slate-300">Authenticated via Supabase Auth. Every insert, update, and delete is recorded with the editor's email and exact changed fields.</p>
+              
+              <div class="p-3 rounded-xl bg-surface-850 border border-surface-700 space-y-1.5 font-mono text-xs">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400 text-[11px]">Database Host:</span>
+                  <span class="text-cyan-300 truncate max-w-[210px]">mqkumbvzqjolyjmwmgcf.supabase.co</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400 text-[11px]">Auth Session:</span>
+                  <span id="authSessionStatus" class="text-emerald-400 font-semibold">Active (Supabase Auth)</span>
+                </div>
+              </div>
+
+              <button onclick="openDiagnosticsModal()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>Check Table Permissions & Audit SQL ⚙</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: FACULTY & TEACHERS -->
+        <section id="tab-teachers" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="relative w-full sm:w-80">
+              <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="teacherSearch" oninput="renderTeachersTable()" placeholder="Search faculty name, subject, category..."
+                class="w-full pl-9 pr-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <button onclick="openTeacherModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Faculty Member</span>
+            </button>
+          </div>
+
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px] font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Faculty</th>
+                    <th class="py-3 px-4">Role / Category</th>
+                    <th class="py-3 px-4">Subject</th>
+                    <th class="py-3 px-4">Phone (WhatsApp)</th>
+                    <th class="py-3 px-4">Email</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="teachersTableBody" class="divide-y divide-surface-700/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: STUDENTS ROSTER -->
+        <section id="tab-students" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <div class="relative flex-1 sm:w-72">
+                <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="studentSearch" oninput="renderStudentsTable()" placeholder="Search roll, name, phone, role..."
+                  class="w-full pl-9 pr-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button onclick="generateStudentsPDF()" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>Student List PDF Creator</span>
+              </button>
+
+              <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Student</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px] font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Photo</th>
+                    <th class="py-3 px-4">Roll</th>
+                    <th class="py-3 px-4">Full Name</th>
+                    <th class="py-3 px-4">Appointment / Badge</th>
+                    <th class="py-3 px-4">Phone Number</th>
+                    <th class="py-3 px-4">Social Handles</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="studentsTableBody" class="divide-y divide-surface-700/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: NOTICES -->
+        <section id="tab-notices" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-white">Notice Board Bulletins</h3>
+            <button onclick="openNoticeModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create Notice</span>
+            </button>
+          </div>
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px]">
+                <tr>
+                  <th class="py-3 px-4">Date</th>
+                  <th class="py-3 px-4">Title & 9s Popup</th>
+                  <th class="py-3 px-4">Content</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="noticesTableBody" class="divide-y divide-surface-700/60"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 5: TIMELINE -->
+        <section id="tab-timeline" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-white">Academic Journey Milestones</h3>
+            <button onclick="openTimelineModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Event</span>
+            </button>
+          </div>
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px]">
+                <tr>
+                  <th class="py-3 px-4">Date / Period</th>
+                  <th class="py-3 px-4">Title</th>
+                  <th class="py-3 px-4">Description</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="timelineTableBody" class="divide-y divide-surface-700/60"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 6: TIME CAPSULE -->
+        <section id="tab-capsule" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-white">Time Capsule Memories</h3>
+            <button onclick="openCapsuleModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Memory</span>
+            </button>
+          </div>
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px]">
+                <tr>
+                  <th class="py-3 px-4">Title</th>
+                  <th class="py-3 px-4">Memory Text</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="capsuleTableBody" class="divide-y divide-surface-700/60"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 7: PHOTO & VIDEO GALLERY -->
+        <section id="tab-gallery" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Photo & YouTube Video Repository</h3>
+              <p class="text-[11px] text-slate-400">Upload photos or paste YouTube video links — automatically shows thumbnails & interactive video preview</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl bg-surface-900 border border-surface-700 p-1 text-[11px]">
+                <button type="button" onclick="setGalleryFilter('ALL')" data-gfilter="ALL" class="gallery-filter-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-semibold cursor-pointer">All</button>
+                <button type="button" onclick="setGalleryFilter('PHOTO')" data-gfilter="PHOTO" class="gallery-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white cursor-pointer">Photos</button>
+                <button type="button" onclick="setGalleryFilter('VIDEO')" data-gfilter="VIDEO" class="gallery-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white cursor-pointer">Videos</button>
+              </div>
+              <button onclick="openGalleryModal()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Photo / Video</span>
+              </button>
+            </div>
+          </div>
+          <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- TAB 8: AUDIT LOGS (WHO EDITED & WHICH DATA MODIFIED) -->
+        <section id="tab-logs" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-indigo-400"></i>
+                <span>System Activity & Data Change Logs</span>
+              </h3>
+              <p class="text-[11px] text-slate-400">Tracks which admin email edited data, the target table/record, and exact before/after field values.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div class="relative flex-1 sm:w-56">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="logSearch" oninput="renderLogsTable()" placeholder="Search email, record ID, field..."
+                  class="w-full pl-8 pr-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+
+              <select id="logTableFilter" onchange="renderLogsTable()" class="px-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="ALL">All Tables</option>
+                <option value="teachers">teachers</option>
+                <option value="students">students</option>
+                <option value="notices">notices</option>
+                <option value="timeline">timeline</option>
+                <option value="capsule">capsule</option>
+                <option value="gallery">gallery</option>
+              </select>
+
+              <select id="logActionFilter" onchange="renderLogsTable()" class="px-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="ALL">All Actions</option>
+                <option value="INSERT">INSERT</option>
+                <option value="UPDATE">UPDATE</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+
+              <button onclick="fetchAuditLogs(true)" class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-semibold text-xs flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Refresh Logs</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px] font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">Edited By (Email)</th>
+                    <th class="py-3 px-4">Action</th>
+                    <th class="py-3 px-4">Table & Record</th>
+                    <th class="py-3 px-4">Modified Data Summary</th>
+                    <th class="py-3 px-4 text-right">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody" class="divide-y divide-surface-700/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: SETTINGS & ZOHO -->
+        <section id="tab-settings" class="tab-pane hidden space-y-6 fade-in max-w-3xl">
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl p-6 space-y-4">
+            <h3 class="text-sm font-bold text-white">Zoho Mail Single-Click Console</h3>
+            <p class="text-xs text-slate-400">Launch Zoho Mail directly with the official domain ID pre-filled.</p>
+            
+            <div class="p-4 rounded-xl bg-surface-850 border border-surface-700 space-y-3 text-xs">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] text-slate-400 font-mono">ACCOUNT USER ID</div>
+                  <div class="text-cyan-300 font-bold font-mono">admin@sec-a-bnsck27.info.mp</div>
+                </div>
+                <button onclick="copyToClipboard('admin@sec-a-bnsck27.info.mp', 'User ID copied!')" class="px-2.5 py-1 rounded bg-surface-800 text-slate-300 text-[11px] hover:text-white cursor-pointer">Copy ID</button>
+              </div>
+            </div>
+
+            <button onclick="launchZohoMail()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer">
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span>Launch Zoho Mail Platform ↗</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- LOG DETAIL DIFF MODAL -->
+  <div id="logDetailModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-2xl p-6 space-y-4 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-surface-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+            <i data-lucide="file-diff" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white" id="logDetailTitle">Audit Log Details</h3>
+            <p class="text-[11px] text-slate-400 font-mono" id="logDetailMeta">Edited by —</p>
+          </div>
+        </div>
+        <button onclick="closeLogDetailModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="logDetailBody" class="flex-1 overflow-y-auto space-y-4 text-xs"></div>
+
+      <div class="pt-3 border-t border-surface-700 flex justify-end">
+        <button onclick="closeLogDetailModal()" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEACHER MODAL -->
+  <div id="teacherModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 border-b border-surface-700 flex items-center justify-between">
+        <h3 id="teacherModalTitle" class="text-sm font-semibold text-white">Add Faculty Member</h3>
+        <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <form id="teacherForm" onsubmit="handleSaveTeacher(event)" class="p-6 space-y-3.5 overflow-y-auto flex-1 text-xs">
+        <input type="hidden" id="teacherOriginalId" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Full Name *</label>
+            <input type="text" id="teacherName" required placeholder="Md. Teacher Sir"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Category *</label>
+            <select id="teacherCategory" class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400">
+              <option value="Principal">Principal</option>
+              <option value="Deputy Principal">Vice Principal</option>
+              <option value="Class Teacher">Section A Class Teacher</option>
+              <option value="Subject Teacher" selected>Subject Teacher</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Designation</label>
+            <input type="text" id="teacherDesignation" placeholder="Lecturer in Physics"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Subject</label>
+            <input type="text" id="teacherSubject" placeholder="Physics / Biology"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Phone / WhatsApp</label>
+            <input type="text" id="teacherPhone" placeholder="017XXXXXXXX"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Official Email</label>
+            <input type="email" id="teacherEmail" placeholder="teacher@bnsck.edu.bd"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Facebook URL</label>
+            <input type="url" id="teacherFb" placeholder="https://facebook.com/..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">WhatsApp No</label>
+            <input type="text" id="teacherWa" placeholder="+88017..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Instagram URL</label>
+            <input type="url" id="teacherInsta" placeholder="https://instagram.com/..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Faculty Photo (Upload or Direct URL)</label>
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl bg-surface-850 border border-surface-700 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="teacherPhotoPreview" src="" class="w-full h-full object-cover hidden" onerror="this.classList.add('hidden'); document.getElementById('teacherPhotoFallback').classList.remove('hidden');">
+              <span id="teacherPhotoFallback" class="text-cyan-400 font-bold text-xs font-mono">T</span>
+            </div>
+            <div class="flex-1 space-y-1.5">
+              <input type="file" id="teacherFileInput" accept="image/*" class="hidden" onchange="handleStorageUpload(event, 'teachers', 'teacherPhotoUrl', 'teacherPhotoPreview', 'saveTeacherBtn')" />
+              <button type="button" onclick="document.getElementById('teacherFileInput').click()" class="px-3 py-1.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-surface-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span>Upload Faculty Photo</span>
+              </button>
+              <input type="text" id="teacherPhotoUrl" placeholder="Direct Image URL or base64" oninput="updatePreviewImage('teacherPhotoPreview', this.value, 'teacherPhotoFallback')"
+                class="w-full px-3 py-1.5 bg-surface-850 border border-surface-700 rounded-xl text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Message to Section A</label>
+          <textarea id="teacherMessage" rows="3" placeholder="Message or quote..."
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeTeacherModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveTeacherBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Faculty</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STUDENT MODAL -->
+  <div id="studentModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 border-b border-surface-700 flex items-center justify-between">
+        <h3 id="studentModalTitle" class="text-sm font-semibold text-white">Student Details</h3>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <form id="studentForm" onsubmit="handleSaveStudent(event)" class="p-6 space-y-3.5 overflow-y-auto flex-1 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Roll Number (01–50) *</label>
+            <input type="text" id="studentRoll" required placeholder="01"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Full Name *</label>
+            <input type="text" id="studentName" required placeholder="Student Name"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Badge / Appointment</label>
+          <input type="text" id="studentRole" placeholder="Class Captain / Bus Captain"
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Student Contact Number</label>
+            <input type="text" id="studentPhone" placeholder="018XXXXXXXX"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Student Email Address</label>
+            <input type="email" id="studentEmail" placeholder="student@example.com"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Facebook</label>
+            <input type="url" id="studentFb" placeholder="https://..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">WhatsApp</label>
+            <input type="text" id="studentWa" placeholder="+88018..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-400 mb-1">Instagram</label>
+            <input type="url" id="studentInsta" placeholder="https://..."
+              class="w-full px-2.5 py-1.5 bg-surface-850 border border-surface-700 rounded-lg text-white text-[11px] focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Student Photo (Upload or Direct URL)</label>
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl bg-surface-850 border border-surface-700 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="studentPhotoPreview" src="" class="w-full h-full object-cover hidden" onerror="this.classList.add('hidden'); document.getElementById('studentPhotoFallback').classList.remove('hidden');">
+              <span id="studentPhotoFallback" class="text-cyan-400 font-bold text-xs font-mono">Roll</span>
+            </div>
+            <div class="flex-1 space-y-1.5">
+              <input type="file" id="studentFileInput" accept="image/*" class="hidden" onchange="handleStorageUpload(event, 'students', 'studentPhotoUrl', 'studentPhotoPreview', 'saveStudentBtn')" />
+              <button type="button" onclick="document.getElementById('studentFileInput').click()" class="px-3 py-1.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-surface-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span>Upload Student Photo</span>
+              </button>
+              <input type="text" id="studentPhotoUrl" placeholder="Direct Image URL or base64" oninput="updatePreviewImage('studentPhotoPreview', this.value, 'studentPhotoFallback')"
+                class="w-full px-3 py-1.5 bg-surface-850 border border-surface-700 rounded-xl text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Bio / Memo</label>
+          <input type="text" id="studentBio" value="Member of HSC 2027 Science Section A, Kaptai."
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveStudentBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NOTICE MODAL -->
+  <div id="noticeModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-surface-700 pb-3">
+        <h3 id="noticeModalTitle" class="text-sm font-semibold text-white">Create / Edit Notice</h3>
+        <button onclick="closeNoticeModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="noticeForm" onsubmit="handleSaveNotice(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="noticeOriginalId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Notice Title *</label>
+            <input type="text" id="noticeTitle" required class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Trigger 9-Sec Pop Up? *</label>
+            <select id="noticePopup" class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400">
+              <option value="">No (Standard Feed)</option>
+              <option value="pop up">pop up (Auto 9-Second Modal)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Date Tag</label>
+          <input type="text" id="noticeDate" value="Current Bulletin" class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Content / Description</label>
+          <textarea id="noticeDesc" rows="3" class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Attachment / Link URL (Upload or Paste Link)</label>
+          <div class="flex items-center gap-2">
+            <input type="file" id="noticeFileInput" accept="image/*,.pdf" class="hidden" onchange="handleStorageUpload(event, 'notices', 'noticeUrl', null, 'saveNoticeBtn')" />
+            <button type="button" onclick="document.getElementById('noticeFileInput').click()" class="px-3 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Upload File</span>
+            </button>
+            <input type="text" id="noticeUrl" placeholder="https://... (auto-filled on upload)" class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeNoticeModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveNoticeBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GALLERY PHOTO & VIDEO MODAL -->
+  <div id="galleryModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[94vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-surface-700 pb-3">
+        <h3 id="galleryModalTitle" class="text-sm font-semibold text-white">Add Photo or YouTube Video</h3>
+        <button onclick="closeGalleryModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="galleryForm" onsubmit="handleSaveGallery(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="galleryOriginalId" />
+        
+        <!-- Media Type Switcher -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface-850 border border-surface-700">
+          <button type="button" id="mediaModePhotoBtn" onclick="setGalleryMediaMode('photo')" class="py-2 px-3 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+            <span>Photo Upload / URL</span>
+          </button>
+          <button type="button" id="mediaModeVideoBtn" onclick="setGalleryMediaMode('video')" class="py-2 px-3 rounded-lg text-slate-400 hover:text-white font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="youtube" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span>YouTube Video Link</span>
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Media Title *</label>
+          <input type="text" id="galleryTitle" required placeholder="e.g. Campus Vista / Farewell Ceremony Video" 
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Album / Tag</label>
+            <input type="text" id="galleryTag" placeholder="CAMPUS / VIDEO / EVENTS" value="CAMPUS"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400 uppercase font-mono" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Display Order</label>
+            <input type="number" id="galleryOrder" placeholder="1" value="1"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div>
+          <label id="galleryUrlLabel" class="block text-slate-400 mb-1">Photo Image (Choose file or paste direct URL) *</label>
+          <div id="galleryDropzone" class="border-2 border-dashed border-surface-700 hover:border-cyan-400 rounded-2xl p-4 text-center cursor-pointer transition-colors bg-surface-850/50 mb-2"
+            onclick="document.getElementById('galleryFileInput').click()">
+            <input type="file" id="galleryFileInput" accept="image/*" class="hidden" onchange="handleStorageUpload(event, 'gallery', 'galleryUrl', 'galleryLiveImg', 'saveGalleryBtn')" />
+            <i data-lucide="upload-cloud" class="w-6 h-6 text-cyan-400 mx-auto mb-1"></i>
+            <p class="text-xs font-semibold text-white">Click here to browse and upload image</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">Supports JPG, PNG, WebP (Multi-bucket Supabase storage sync)</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="text" id="galleryUrl" required placeholder="Paste direct image URL or YouTube video link (youtu.be / youtube.com/watch?v=...)" oninput="updateGalleryPreview(this.value)"
+              class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400" />
+          </div>
+          <p id="ytDetectedHint" class="hidden text-[10px] text-rose-300 font-mono mt-1 flex items-center gap-1">
+            <i data-lucide="youtube" class="w-3 h-3 text-rose-400"></i>
+            <span>YouTube video detected! Thumbnail & playable video preview ready.</span>
+          </p>
+        </div>
+
+        <div id="galleryPreviewWrapper" class="h-44 rounded-xl border border-surface-700 bg-surface-850 overflow-hidden flex items-center justify-center relative">
+          <img id="galleryLiveImg" src="" class="w-full h-full object-cover hidden" onerror="handleGalleryPreviewImgError(this)" />
+          <div id="galleryYtPlayOverlay" class="hidden absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
+            <div class="w-11 h-11 rounded-full bg-rose-600/95 text-white flex items-center justify-center shadow-lg">
+              <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white border border-rose-500/40">YouTube Thumbnail Preview</span>
+          </div>
+          <button type="button" id="galleryTestPlayBtn" onclick="previewCurrentModalVideo()" class="hidden absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg cursor-pointer">
+            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+            <span>Test Video Player</span>
+          </button>
+          <span id="galleryPreviewPlc" class="text-slate-500 font-mono text-[11px] text-center p-3">Upload photo, enter image URL, or paste a YouTube link to preview thumbnail</span>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Caption & Story</label>
+          <textarea id="galleryDesc" rows="3" placeholder="Description of this memory, photo, or YouTube video..."
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeGalleryModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveGalleryBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Media</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- YOUTUBE VIDEO & MEDIA PREVIEW PLAYER MODAL -->
+  <div id="videoPreviewModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col">
+      <div class="px-5 py-3.5 border-b border-surface-700 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-mono font-bold shrink-0">YOUTUBE</span>
+          <h3 id="videoPreviewTitle" class="text-sm font-bold text-white truncate">Video Preview</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="videoPreviewExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-surface-850 hover:bg-surface-800 border border-surface-700 text-[11px] text-cyan-300 font-semibold flex items-center gap-1">
+            <span>Open on YouTube</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+          <button onclick="closeVideoPreviewModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="bg-black aspect-video w-full relative">
+        <iframe id="videoPreviewIframe" class="w-full h-full" src="" title="YouTube Video Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      </div>
+
+      <div class="p-4 bg-surface-900 border-t border-surface-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <p id="videoPreviewDesc" class="text-slate-300 line-clamp-2"></p>
+        <button onclick="closeVideoPreviewModal()" class="px-4 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shrink-0 cursor-pointer">Close Player</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE MODAL -->
+  <div id="timelineModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-surface-700 pb-3">
+        <h3 id="timelineModalTitle" class="text-sm font-semibold text-white">Add / Edit Milestone</h3>
+        <button onclick="closeTimelineModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="timelineForm" onsubmit="handleSaveTimeline(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="timelineOriginalId" />
+        <div>
+          <label class="block text-slate-400 mb-1">Date / Period (e.g. Mid 2025) *</label>
+          <input type="text" id="timelineDate" required placeholder="Mid 2025"
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Milestone Title *</label>
+          <input type="text" id="timelineTitle" required placeholder="Event title"
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Description *</label>
+          <textarea id="timelineDesc" rows="3" required placeholder="Milestone description..."
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeTimelineModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveTimelineBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CAPSULE MODAL -->
+  <div id="capsuleModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-surface-700 pb-3">
+        <h3 id="capsuleModalTitle" class="text-sm font-semibold text-white">Add / Edit Capsule Memory</h3>
+        <button onclick="closeCapsuleModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="capsuleForm" onsubmit="handleSaveCapsule(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="capsuleOriginalId" />
+        <div>
+          <label class="block text-slate-400 mb-1">Memory Title *</label>
+          <input type="text" id="capsuleTitle" required placeholder="e.g. Kaptai Lake Morning"
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Memory Story *</label>
+          <textarea id="capsuleDesc" rows="4" required placeholder="Archived memory text..."
+            class="w-full px-3 py-2 bg-surface-850 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+        <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+          <button type="button" onclick="closeCapsuleModal()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+          <button type="submit" id="saveCapsuleBtn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer">Save Memory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DATABASE DIAGNOSTICS & SQL FIX MODAL -->
+  <div id="diagnosticsModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-2xl p-6 space-y-4 shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between border-b border-surface-700 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center border border-cyan-500/30">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Supabase Tables, Audit Logs & Permission Health</h3>
+            <p class="text-[10px] text-slate-400">Live test results for all college batch database collections</p>
+          </div>
+        </div>
+        <button onclick="closeDiagnosticsModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="diagnosticsTableGrid"></div>
+
+        <div class="p-4 rounded-xl bg-surface-850 border border-cyan-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-cyan-300 text-xs flex items-center gap-1.5">
+              <i data-lucide="wrench" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Supabase SQL Setup, Audit Log Triggers & RLS Unlock Script</span>
+            </span>
+            <button onclick="copySqlFixScript()" class="px-3 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              <span>Copy SQL</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Run this in your 
+            <a href="https://supabase.com/dashboard/project/mqkumbvzqjolyjmwmgcf/sql" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline font-bold">Supabase SQL Editor ↗</a> to unlock tables and install automatic database-level audit triggers for `audit_logs`.
+          </p>
+          <pre id="sqlFixSnippet" class="p-3 rounded-lg bg-surface-950 border border-surface-700 text-[10px] font-mono text-slate-300 overflow-x-auto max-h-44 selection:bg-cyan-500/40">-- 1. Enable read/write for BNSCK Batch Portal tables
+ALTER TABLE IF EXISTS gallery DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS timeline DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS notices DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS teachers DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS students DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS capsule DISABLE ROW LEVEL SECURITY;
+
+-- 2. Reset primary key sequences
+SELECT setval(pg_get_serial_sequence('gallery', 'id'), COALESCE((SELECT MAX(id) FROM gallery), 0) + 1, false);
+SELECT setval(pg_get_serial_sequence('timeline', 'id'), COALESCE((SELECT MAX(id) FROM timeline), 0) + 1, false);
+SELECT setval(pg_get_serial_sequence('teachers', 'id'), COALESCE((SELECT MAX(id) FROM teachers), 0) + 1, false);
+SELECT setval(pg_get_serial_sequence('notices', 'id'), COALESCE((SELECT MAX(id) FROM notices), 0) + 1, false);
+SELECT setval(pg_get_serial_sequence('capsule', 'id'), COALESCE((SELECT MAX(id) FROM capsule), 0) + 1, false);
+
+-- 3. Audit Logs Table & Automatic Triggers
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  editor_email TEXT NOT NULL,
+  editor_user_id UUID,
+  table_name TEXT NOT NULL,
+  action_type TEXT NOT NULL CHECK (action_type IN ('INSERT', 'UPDATE', 'DELETE')),
+  record_id TEXT,
+  old_data JSONB,
+  new_data JSONB,
+  changed_fields JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can read audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated users can read audit logs" ON public.audit_logs FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated users can insert audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated users can insert audit logs" ON public.audit_logs FOR INSERT TO authenticated WITH CHECK (true);</pre>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-surface-700 flex justify-end gap-2">
+        <button onclick="loadSupabaseData(true); runFullDiagnostics();" class="px-4 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span>Re-test Tables</span>
+        </button>
+        <button onclick="closeDiagnosticsModal()" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CONFIRMATION MODAL -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 mx-auto flex items-center justify-center border border-rose-500/30">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h4 id="confirmModalTitle" class="text-sm font-bold text-white">Confirm Action</h4>
+        <p id="confirmModalDesc" class="text-xs text-slate-400 mt-1">Are you sure you want to proceed?</p>
+      </div>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="button" id="confirmModalActionBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const CONFIG = {
+      SUPABASE_URL: "https://mqkumbvzqjolyjmwmgcf.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_efCDMztVXChCA_wW0dszow_JwTcut5N",
+      STORAGE_BUCKET: "data"
+    };
+
+    let supabaseClient = null;
+    let authListenerRegistered = false;
+
+    const state = {
+      user: null,
+      diagnostics: {},
+      galleryFilter: 'ALL',
+      data: {
+        teachers: [],
+        students: [],
+        notices: [],
+        timeline: [],
+        capsule: [],
+        gallery: [],
+        logs: []
+      }
+    };
+
+    // =========================================================================
+    // YOUTUBE URL PARSER & THUMBNAIL HELPER
+    // =========================================================================
+    function extractYouTubeVideoId(url) {
+      if (!url || typeof url !== 'string') return null;
+      const trimmed = url.trim();
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.+&v=)([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/
+      ];
+      for (const pattern of patterns) {
+        const match = trimmed.match(pattern);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    function getYouTubeThumbnailUrl(videoId, quality = 'hqdefault') {
+      if (!videoId) return '';
+      return `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
+    }
+
+    function getYouTubeEmbedUrl(videoId) {
+      if (!videoId) return '';
+      return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+    }
+
+    // =========================================================================
+    // SUPABASE CLIENT & REAL AUTHENTICATION ENGINE
+    // =========================================================================
+    function initSupabase() {
+      try {
+        if (window.supabase && !supabaseClient) {
+          supabaseClient = window.supabase.createClient(
+            CONFIG.SUPABASE_URL,
+            CONFIG.SUPABASE_ANON_KEY,
+            {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            }
+          );
+        }
+
+        if (supabaseClient && !authListenerRegistered) {
+          authListenerRegistered = true;
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT' || !session) {
+              setSignedOutUI();
+            } else if (session?.user) {
+              state.user = session.user;
+              updateAuthenticatedUserUI(session.user);
+            }
+          });
+        }
+      } catch (e) {
+        console.error("Supabase initialization failed:", e);
+      }
+    }
+
+    function updateAuthenticatedUserUI(user) {
+      const email = user?.email || 'admin@sec-a-bnsck27.info.mp';
+      document.getElementById("userName").textContent = email.split('@')[0];
+      const emailLabel = document.getElementById("userEmailLabel");
+      if (emailLabel) emailLabel.textContent = email;
+
+      const sessionStatus = document.getElementById("authSessionStatus");
+      if (sessionStatus) sessionStatus.textContent = `Active (${email})`;
+
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("adminApp").classList.remove("hidden");
+    }
+
+    function setSignedOutUI() {
+      state.user = null;
+      document.getElementById("adminApp").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    async function restoreAuthSession() {
+      initSupabase();
+      if (!supabaseClient) return;
+
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+          console.warn("Session check notice:", error.message);
+          return;
+        }
+        if (data?.session?.user) {
+          state.user = data.session.user;
+          updateAuthenticatedUserUI(data.session.user);
+          await loadSupabaseData(false);
+          await runFullDiagnostics();
+          switchTab('dashboard');
+        }
+      } catch (err) {
+        console.warn("Session restore error:", err);
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      initSupabase();
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errorBox = document.getElementById("loginError");
+      const errorMsg = document.getElementById("loginErrorMsg");
+      const loginBtn = document.getElementById("loginBtn");
+      const loginBtnText = document.getElementById("loginBtnText");
+
+      if (!supabaseClient) {
+        errorMsg.textContent = "Supabase SDK failed to load. Check internet connection.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      errorBox.classList.add("hidden");
+      loginBtn.disabled = true;
+      loginBtnText.textContent = "Authenticating...";
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) {
+          errorMsg.textContent = error.message || "Authentication failed.";
+          errorBox.classList.remove("hidden");
+          showToast(error.message || "Sign-in failed", "error");
+          return;
+        }
+
+        if (!data?.user) {
+          errorMsg.textContent = "No user session returned from Supabase.";
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        state.user = data.user;
+        updateAuthenticatedUserUI(data.user);
+        showToast("Signed in via Supabase Authentication", "success");
+
+        await loadSupabaseData(false);
+        await runFullDiagnostics();
+        switchTab('dashboard');
+      } catch (err) {
+        errorMsg.textContent = err.message || "Unexpected authentication error.";
+        errorBox.classList.remove("hidden");
+        showToast(err.message || "Authentication error", "error");
+      } finally {
+        loginBtn.disabled = false;
+        loginBtnText.textContent = "Sign In to Console";
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.auth.signOut();
+          if (error) throw error;
+        }
+      } catch (err) {
+        console.warn("Sign out notice:", err.message);
+      } finally {
+        setSignedOutUI();
+        showToast("Signed out successfully", "info");
+      }
+    }
+
+    function launchZohoMail() {
+      window.open("https://mail.zoho.com", "_blank", "noopener,noreferrer");
+    }
+
+    function copyToClipboard(text, successMsg) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (successMsg) showToast(successMsg, "success");
+      } catch (err) {
+        showToast("Could not copy automatically", "info");
+      }
+    }
+
+    // =========================================================================
+    // AUDIT LOGGING ENGINE (CLIENT + DB SYNC + LOCAL FALLBACK)
+    // =========================================================================
+    function computeChangedFields(actionType, oldData, newData) {
+      if (actionType === 'INSERT') {
+        return newData || {};
+      }
+      if (actionType === 'DELETE') {
+        return oldData || {};
+      }
+      const diffs = {};
+      const allKeys = new Set([
+        ...Object.keys(oldData || {}),
+        ...Object.keys(newData || {})
+      ]);
+      for (const key of allKeys) {
+        if (key === 'updated_at' || key === 'created_at') continue;
+        const oldVal = oldData ? oldData[key] : undefined;
+        const newVal = newData ? newData[key] : undefined;
+        if (JSON.stringify(oldVal) !== JSON.stringify(newVal)) {
+          diffs[key] = { old: oldVal ?? null, new: newVal ?? null };
+        }
+      }
+      return diffs;
+    }
+
+    async function recordAuditLog(tableName, actionType, recordId, oldData = null, newData = null) {
+      const editorEmail = state.user?.email || 'unknown@admin';
+      const editorUserId = state.user?.id || null;
+      const changedFields = computeChangedFields(actionType, oldData, newData);
+
+      // Skip empty updates where nothing actually changed
+      if (actionType === 'UPDATE' && Object.keys(changedFields).length === 0) {
+        return;
+      }
+
+      const logEntry = {
+        editor_email: editorEmail,
+        editor_user_id: editorUserId,
+        table_name: tableName,
+        action_type: actionType,
+        record_id: recordId != null ? String(recordId) : '',
+        old_data: oldData,
+        new_data: newData,
+        changed_fields: changedFields,
+        created_at: new Date().toISOString()
+      };
+
+      // Save to local cache immediately for instant UI responsiveness
+      try {
+        const localLogs = JSON.parse(localStorage.getItem('bnsck_local_audit_logs') || '[]');
+        localLogs.unshift({ id: 'local_' + Date.now(), ...logEntry });
+        localStorage.setItem('bnsck_local_audit_logs', JSON.stringify(localLogs.slice(0, 200)));
+      } catch (e) {
+        console.warn("Local audit cache warning:", e);
+      }
+
+      // Attempt to insert into Supabase `audit_logs` if no DB trigger already handled it
+      try {
+        if (supabaseClient) {
+          const threeSecAgo = new Date(Date.now() - 3000).toISOString();
+          const { data: recent } = await supabaseClient
+            .from('audit_logs')
+            .select('id')
+            .eq('table_name', tableName)
+            .eq('action_type', actionType)
+            .eq('record_id', String(recordId || ''))
+            .gte('created_at', threeSecAgo)
+            .limit(1);
+
+          if (!recent || recent.length === 0) {
+            await supabaseClient.from('audit_logs').insert([{
+              editor_email: editorEmail,
+              editor_user_id: editorUserId,
+              table_name: tableName,
+              action_type: actionType,
+              record_id: recordId != null ? String(recordId) : '',
+              old_data: oldData,
+              new_data: newData,
+              changed_fields: changedFields
+            }]);
+          }
+        }
+      } catch (err) {
+        console.warn("Remote audit log insert notice (using local log fallback):", err.message);
+      }
+
+      await fetchAuditLogs(false);
+    }
+
+    async function fetchAuditLogs(showToastMsg = false) {
+      if (!supabaseClient) initSupabase();
+      let remoteLogs = [];
+
+      try {
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient
+            .from('audit_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(150);
+
+          if (!error && Array.isArray(data)) {
+            remoteLogs = data;
+            state.diagnostics['audit_logs'] = { ok: true, count: data.length };
+          } else if (error) {
+            state.diagnostics['audit_logs'] = { ok: false, error: error.message };
+          }
+        }
+      } catch (e) {
+        state.diagnostics['audit_logs'] = { ok: false, error: e.message };
+      }
+
+      const localLogs = JSON.parse(localStorage.getItem('bnsck_local_audit_logs') || '[]');
+      if (remoteLogs.length > 0) {
+        state.data.logs = remoteLogs;
+      } else {
+        state.data.logs = localLogs;
+      }
+
+      updateBadges();
+      renderLogsTable();
+      if (showToastMsg) showToast("Audit logs refreshed!", "success");
+    }
+
+    function formatChangedSummary(log) {
+      const fields = log.changed_fields || {};
+      const keys = Object.keys(fields);
+      if (keys.length === 0) return '<span class="text-slate-500">No field details</span>';
+
+      if (log.action_type === 'UPDATE') {
+        return keys.slice(0, 3).map(k => {
+          const entry = fields[k];
+          const oldVal = truncateText(entry?.old ?? '—', 18);
+          const newVal = truncateText(entry?.new ?? '—', 18);
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-850 border border-surface-700 text-[10px] font-mono mr-1 mb-1">
+            <span class="text-cyan-300 font-semibold">${escapeHtml(k)}:</span>
+            <span class="text-rose-300 line-through">${escapeHtml(oldVal)}</span>
+            <span class="text-slate-500">→</span>
+            <span class="text-emerald-300">${escapeHtml(newVal)}</span>
+          </span>`;
+        }).join('') + (keys.length > 3 ? `<span class="text-[10px] text-slate-400">+${keys.length - 3} more</span>` : '');
+      }
+
+      const previewKeys = ['name', 'title', 'roll', 'subject', 'category', 'tag', 'phone'].filter(k => fields[k] !== undefined);
+      const showKeys = previewKeys.length > 0 ? previewKeys : keys.slice(0, 3);
+      return showKeys.map(k => {
+        const val = truncateText(fields[k], 24);
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-850 border border-surface-700 text-[10px] font-mono mr-1 mb-1">
+          <span class="text-slate-400">${escapeHtml(k)}:</span>
+          <span class="text-slate-200">${escapeHtml(val)}</span>
+        </span>`;
+      }).join('');
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById("logsTableBody");
+      if (!tbody) return;
+
+      const q = (document.getElementById("logSearch")?.value || '').toLowerCase().trim();
+      const tableFilter = document.getElementById("logTableFilter")?.value || 'ALL';
+      const actionFilter = document.getElementById("logActionFilter")?.value || 'ALL';
+
+      const filtered = (state.data.logs || []).filter(log => {
+        if (tableFilter !== 'ALL' && log.table_name !== tableFilter) return false;
+        if (actionFilter !== 'ALL' && log.action_type !== actionFilter) return false;
+        if (!q) return true;
+
+        const haystack = [
+          log.editor_email,
+          log.table_name,
+          log.action_type,
+          log.record_id,
+          JSON.stringify(log.changed_fields || {})
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-xs">
+              No audit log records match your current filter. Any create, edit, or delete operation will appear here automatically.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((log, idx) => {
+        const actionBadge =
+          log.action_type === 'INSERT'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+            : log.action_type === 'UPDATE'
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+
+        const dt = log.created_at ? new Date(log.created_at).toLocaleString() : 'Just now';
+
+        return `
+          <tr class="hover:bg-surface-850">
+            <td class="py-2.5 px-4 font-mono text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(dt)}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-cyan-300 font-semibold">${escapeHtml(log.editor_email || 'unknown')}</td>
+            <td class="py-2.5 px-4">
+              <span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${actionBadge}">${escapeHtml(log.action_type)}</span>
+            </td>
+            <td class="py-2.5 px-4 font-mono text-xs text-white">
+              <span class="text-indigo-300 font-semibold">${escapeHtml(log.table_name)}</span>
+              ${log.record_id ? `<span class="text-slate-400"> #${escapeHtml(String(log.record_id))}</span>` : ''}
+            </td>
+            <td class="py-2.5 px-4 max-w-md">${formatChangedSummary(log)}</td>
+            <td class="py-2.5 px-4 text-right">
+              <button onclick="openLogDetailModal(${idx})" class="px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-cyan-300 font-semibold text-[11px] cursor-pointer">
+                View Diff
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      window.__filteredLogsCache = filtered;
+    }
+
+    function openLogDetailModal(filteredIdx) {
+      const log = (window.__filteredLogsCache || [])[filteredIdx];
+      if (!log) return;
+
+      document.getElementById("logDetailTitle").textContent = `${log.action_type} on '${log.table_name}' ${log.record_id ? `(ID: ${log.record_id})` : ''}`;
+      document.getElementById("logDetailMeta").textContent = `Edited by: ${log.editor_email} • ${new Date(log.created_at).toLocaleString()}`;
+
+      const body = document.getElementById("logDetailBody");
+      const fields = log.changed_fields || {};
+      const keys = Object.keys(fields);
+
+      let diffRowsHtml = '';
+      if (log.action_type === 'UPDATE' && keys.length > 0) {
+        diffRowsHtml = `
+          <div class="border border-surface-700 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-850 text-slate-400 text-[10px] uppercase">
+                <tr>
+                  <th class="py-2 px-3">Field</th>
+                  <th class="py-2 px-3">Previous Value</th>
+                  <th class="py-2 px-3">Updated Value</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-700">
+                ${keys.map(k => `
+                  <tr>
+                    <td class="py-2 px-3 font-mono font-bold text-cyan-300">${escapeHtml(k)}</td>
+                    <td class="py-2 px-3 font-mono text-rose-300 break-all">${escapeHtml(formatAnyValue(fields[k]?.old))}</td>
+                    <td class="py-2 px-3 font-mono text-emerald-300 break-all">${escapeHtml(formatAnyValue(fields[k]?.new))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        diffRowsHtml = `
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-slate-400 mb-1.5">Record Payload Snapshot</div>
+            <pre class="text-[11px] font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap">${escapeHtml(JSON.stringify(fields, null, 2))}</pre>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        ${diffRowsHtml}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-rose-400 mb-1">Before (old_data)</div>
+            <pre class="text-[10px] font-mono text-slate-400 overflow-x-auto max-h-44">${escapeHtml(JSON.stringify(log.old_data, null, 2))}</pre>
+          </div>
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-emerald-400 mb-1">After (new_data)</div>
+            <pre class="text-[10px] font-mono text-slate-300 overflow-x-auto max-h-44">${escapeHtml(JSON.stringify(log.new_data, null, 2))}</pre>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("logDetailModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeLogDetailModal() {
+      document.getElementById("logDetailModal").classList.add("hidden");
+    }
+
+    function formatAnyValue(val) {
+      if (val === null || val === undefined || val === '') return '(empty)';
+      if (typeof val === 'object') return JSON.stringify(val);
+      return String(val);
+    }
+
+    function truncateText(val, maxLen = 24) {
+      const s = formatAnyValue(val);
+      return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+    }
+
+    // =========================================================================
+    // RESILIENT DATA FETCHING ENGINE (PREVENTS 400 ERRORS ON ORDERING)
+    // =========================================================================
+    async function safeFetchTable(tableName, preferredOrder = null, ascending = true) {
+      if (!supabaseClient) initSupabase();
+      
+      if (preferredOrder) {
+        try {
+          const { data, error } = await supabaseClient
+            .from(tableName)
+            .select('*')
+            .order(preferredOrder, { ascending });
+
+          if (!error && Array.isArray(data)) {
+            state.diagnostics[tableName] = { ok: true, count: data.length };
+            return data;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(tableName)
+          .select('*')
+          .order('id', { ascending: true });
+
+        if (!error && Array.isArray(data)) {
+          state.diagnostics[tableName] = { ok: true, count: data.length };
+          return data;
+        }
+      } catch (e) {}
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(tableName)
+          .select('*');
+
+        if (!error && Array.isArray(data)) {
+          state.diagnostics[tableName] = { ok: true, count: data.length };
+          return data;
+        } else {
+          state.diagnostics[tableName] = { ok: false, error: error?.message || 'Select failed' };
+          return null;
+        }
+      } catch (err) {
+        state.diagnostics[tableName] = { ok: false, error: err.message };
+        return null;
+      }
+    }
+
+    async function loadSupabaseData(showNotification = false) {
+      if (!supabaseClient) initSupabase();
+
+      const refreshIcon = document.getElementById("refreshIcon");
+      if (refreshIcon) refreshIcon.classList.add("animate-spin");
+
+      try {
+        const [tData, sData, nData, timeData, capData, galData] = await Promise.all([
+          safeFetchTable('teachers', 'display_order', true),
+          safeFetchTable('students', 'roll', true),
+          safeFetchTable('notices', 'id', false),
+          safeFetchTable('timeline', 'id', true),
+          safeFetchTable('capsule', 'id', true),
+          safeFetchTable('gallery', 'display_order', true)
+        ]);
+
+        if (tData) state.data.teachers = tData;
+        if (sData) state.data.students = sData;
+        if (nData) state.data.notices = nData;
+        if (timeData) state.data.timeline = timeData;
+        if (capData) state.data.capsule = capData;
+        if (galData) state.data.gallery = galData;
+
+        const localGal = JSON.parse(localStorage.getItem('bnsck_custom_gallery') || '[]');
+        if (localGal.length > 0) {
+          const remoteIds = new Set(state.data.gallery.map(g => String(g.id)));
+          const uniqueLocal = localGal.filter(g => !remoteIds.has(String(g.id)));
+          state.data.gallery = [...state.data.gallery, ...uniqueLocal];
+        }
+
+        if (state.data.students.length === 0) {
+          state.data.students = Array.from({ length: 50 }, (_, i) => ({
+            roll: String(i + 1).padStart(2, '0'),
+            name: `Student Roll ${String(i + 1).padStart(2, '0')}`,
+            role: i === 0 ? "Class Captain" : (i === 1 ? "Deputy Captain" : (i === 2 ? "Bus Captain" : "")),
+            phone: "",
+            email: "",
+            photo_url: ""
+          }));
+        }
+
+        await fetchAuditLogs(false);
+        renderAllTables();
+        updateConnectionStatusBadge();
+        if (showNotification) showToast("Database synchronized successfully!", "success");
+      } catch (err) {
+        console.warn("Supabase fetch notice:", err);
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove("animate-spin");
+      }
+    }
+
+    function renderAllTables() {
+      updateBadges();
+      renderTeachersTable();
+      renderStudentsTable();
+      renderNoticesTable();
+      renderTimelineTable();
+      renderCapsuleTable();
+      renderGalleryGrid();
+      renderLogsTable();
+    }
+
+    function updateBadges() {
+      document.getElementById("statTeachers").textContent = state.data.teachers.length;
+      document.getElementById("statStudents").textContent = state.data.students.length;
+      document.getElementById("statNotices").textContent = state.data.notices.length;
+      document.getElementById("statGallery").textContent = state.data.gallery.length;
+      document.getElementById("statLogs").textContent = state.data.logs.length;
+
+      document.getElementById("badgeTeachers").textContent = state.data.teachers.length;
+      document.getElementById("badgeStudents").textContent = state.data.students.length;
+      document.getElementById("badgeNotices").textContent = state.data.notices.length;
+      document.getElementById("badgeLogs").textContent = state.data.logs.length;
+    }
+
+    // =========================================================================
+    // DATABASE CONNECTION & PERMISSION DIAGNOSTICS
+    // =========================================================================
+    function updateConnectionStatusBadge() {
+      const dot = document.getElementById("dbStatusDot");
+      const text = document.getElementById("dbStatusText");
+      if (!dot || !text) return;
+
+      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery', 'audit_logs'];
+      const failures = tables.filter(t => state.diagnostics[t] && !state.diagnostics[t].ok);
+
+      if (failures.length === 0 && Object.keys(state.diagnostics).length > 0) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        text.className = "text-emerald-300 font-semibold";
+        text.textContent = "● DB Connected (7/7)";
+      } else if (failures.length > 0) {
+        dot.className = "w-2 h-2 rounded-full bg-rose-400 animate-ping";
+        text.className = "text-rose-300 font-semibold";
+        text.textContent = `▲ DB Attention (${failures.length} tables)`;
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        text.className = "text-amber-300";
+        text.textContent = "Testing Sync...";
+      }
+    }
+
+    async function runFullDiagnostics() {
+      const grid = document.getElementById("diagnosticsTableGrid");
+      if (!grid) return;
+      grid.innerHTML = `<div class="col-span-full py-4 text-center text-slate-400 font-mono text-[11px]">Testing read/write connectivity...</div>`;
+
+      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery', 'audit_logs'];
+      const results = [];
+
+      for (const t of tables) {
+        try {
+          const { data, error } = await supabaseClient.from(t).select('*').limit(1);
+          if (error) {
+            results.push({ table: t, ok: false, msg: error.message });
+          } else {
+            results.push({ table: t, ok: true, msg: `${data.length} records checked` });
+          }
+        } catch (e) {
+          results.push({ table: t, ok: false, msg: e.message });
+        }
+      }
+
+      grid.innerHTML = results.map(r => `
+        <div class="p-2.5 rounded-xl border ${r.ok ? 'bg-emerald-950/40 border-emerald-500/40' : 'bg-rose-950/40 border-rose-500/40'}">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white font-mono text-[11px]">${r.table}</span>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${r.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${r.ok ? 'HEALTHY' : 'NEEDS FIX'}
+            </span>
+          </div>
+          <p class="text-[10px] ${r.ok ? 'text-slate-400' : 'text-rose-300 font-semibold'} mt-1 truncate" title="${r.msg}">${r.msg}</p>
+        </div>
+      `).join('');
+
+      updateConnectionStatusBadge();
+    }
+
+    function openDiagnosticsModal() {
+      document.getElementById("diagnosticsModal").classList.remove("hidden");
+      runFullDiagnostics();
+    }
+
+    function closeDiagnosticsModal() {
+      document.getElementById("diagnosticsModal").classList.add("hidden");
+    }
+
+    function copySqlFixScript() {
+      const sqlText = document.getElementById("sqlFixSnippet").textContent;
+      copyToClipboard(sqlText, "Supabase SQL script copied! Run it in your Supabase SQL Editor.");
+    }
+
+    // =========================================================================
+    // AUTO-HEALING INSERTION ENGINE
+    // =========================================================================
+    async function getNextTableId(tableName) {
+      let highestId = 0;
+      try {
+        if (supabaseClient) {
+          const { data } = await supabaseClient
+            .from(tableName)
+            .select('id')
+            .order('id', { ascending: false })
+            .limit(1);
+          if (data && data.length > 0 && data[0].id != null) {
+            const parsed = parseInt(data[0].id, 10);
+            if (!isNaN(parsed) && parsed > highestId) {
+              highestId = parsed;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn(`Could not fetch max id for ${tableName}:`, e);
+      }
+
+      const localItems = state.data[tableName] || [];
+      for (const item of localItems) {
+        const parsed = parseInt(item.id, 10);
+        if (!isNaN(parsed) && parsed > highestId) {
+          highestId = parsed;
+        }
+      }
+
+      return highestId + 1;
+    }
+
+    async function resilientInsert(tableName, payload) {
+      if (!supabaseClient) initSupabase();
+
+      let { data, error } = await supabaseClient.from(tableName).insert([payload]).select();
+
+      if (error && (error.code === '23505' || String(error.message).includes('duplicate key') || String(error.message).includes('_pkey'))) {
+        const nextId = await getNextTableId(tableName);
+        const healedPayload = { ...payload, id: nextId };
+        const retry = await supabaseClient.from(tableName).insert([healedPayload]).select();
+        if (!retry.error) {
+          return { data: retry.data, error: null };
+        }
+        const healedPayload2 = { ...payload, id: nextId + 1 };
+        return await supabaseClient.from(tableName).insert([healedPayload2]).select();
+      }
+
+      return { data, error };
+    }
+
+    // =========================================================================
+    // FACULTY / TEACHERS CRUD
+    // =========================================================================
+    function renderTeachersTable() {
+      const tbody = document.getElementById("teachersTableBody");
+      const q = (document.getElementById("teacherSearch")?.value || '').toLowerCase().trim();
+
+      const filtered = state.data.teachers.filter(t => 
+        (t.name || '').toLowerCase().includes(q) ||
+        (t.subject || '').toLowerCase().includes(q) ||
+        (t.category || '').toLowerCase().includes(q)
+      );
+
+      tbody.innerHTML = filtered.map(t => `
+        <tr class="hover:bg-surface-850">
+          <td class="py-2.5 px-4 font-bold text-white flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full overflow-hidden bg-surface-800 border border-surface-700 shrink-0">
+              ${t.photo_url ? `<img src="${t.photo_url}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-cyan-400 font-bold">T</div>`}
+            </div>
+            <div>
+              <div>${escapeHtml(t.name)}</div>
+              <div class="text-[10px] text-slate-400 font-normal">${escapeHtml(t.designation || '')}</div>
+            </div>
+          </td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold uppercase">${escapeHtml(t.category || 'Teacher')}</span></td>
+          <td class="py-2.5 px-4 font-semibold text-slate-300">${escapeHtml(t.subject || '')}</td>
+          <td class="py-2.5 px-4 font-mono text-cyan-300">${escapeHtml(t.phone || '-')}</td>
+          <td class="py-2.5 px-4 font-mono text-slate-400">${escapeHtml(t.email || '-')}</td>
+          <td class="py-2.5 px-4 text-right space-x-2">
+            <button onclick="editTeacher(${t.id})" class="text-cyan-400 hover:text-white font-semibold cursor-pointer">Edit</button>
+            <button onclick="requestDeleteRecord('teachers', 'id', ${t.id}, '${escapeHtml(t.name)}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openTeacherModal(teacher = null) {
+      document.getElementById("teacherForm").reset();
+      if (teacher) {
+        document.getElementById("teacherModalTitle").textContent = "Edit Faculty Member";
+        document.getElementById("teacherOriginalId").value = teacher.id;
+        document.getElementById("teacherName").value = teacher.name || '';
+        document.getElementById("teacherCategory").value = teacher.category || 'Subject Teacher';
+        document.getElementById("teacherDesignation").value = teacher.designation || '';
+        document.getElementById("teacherSubject").value = teacher.subject || '';
+        document.getElementById("teacherPhone").value = teacher.phone || '';
+        document.getElementById("teacherEmail").value = teacher.email || '';
+        document.getElementById("teacherFb").value = teacher.social_facebook || '';
+        document.getElementById("teacherWa").value = teacher.social_whatsapp || '';
+        document.getElementById("teacherInsta").value = teacher.social_instagram || '';
+        document.getElementById("teacherPhotoUrl").value = teacher.photo_url || '';
+        document.getElementById("teacherMessage").value = teacher.message || '';
+        updatePreviewImage('teacherPhotoPreview', teacher.photo_url || '', 'teacherPhotoFallback');
+      } else {
+        document.getElementById("teacherModalTitle").textContent = "Add Faculty Member";
+        document.getElementById("teacherOriginalId").value = '';
+        updatePreviewImage('teacherPhotoPreview', '', 'teacherPhotoFallback');
+      }
+      document.getElementById("teacherModal").classList.remove("hidden");
+    }
+
+    function closeTeacherModal() {
+      document.getElementById("teacherModal").classList.add("hidden");
+    }
+
+    function editTeacher(id) {
+      const t = state.data.teachers.find(x => x.id === id);
+      if (t) openTeacherModal(t);
+    }
+
+    async function handleSaveTeacher(e) {
+      e.preventDefault();
+      const origId = document.getElementById("teacherOriginalId").value;
+      const oldRecord = origId ? state.data.teachers.find(x => String(x.id) === String(origId)) : null;
+
+      const payload = {
+        name: document.getElementById("teacherName").value.trim(),
+        category: document.getElementById("teacherCategory").value,
+        designation: document.getElementById("teacherDesignation").value.trim(),
+        subject: document.getElementById("teacherSubject").value.trim(),
+        phone: document.getElementById("teacherPhone").value.trim(),
+        email: document.getElementById("teacherEmail").value.trim(),
+        social_facebook: document.getElementById("teacherFb").value.trim(),
+        social_whatsapp: document.getElementById("teacherWa").value.trim(),
+        social_instagram: document.getElementById("teacherInsta").value.trim(),
+        photo_url: document.getElementById("teacherPhotoUrl").value.trim(),
+        message: document.getElementById("teacherMessage").value.trim()
+      };
+
+      try {
+        if (origId) {
+          payload.id = parseInt(origId);
+          const { data, error } = await supabaseClient.from('teachers').update(payload).eq('id', origId).select();
+          if (error) throw error;
+          await recordAuditLog('teachers', 'UPDATE', origId, oldRecord, data?.[0] || payload);
+          showToast("Faculty updated in Supabase!", "success");
+        } else {
+          payload.display_order = state.data.teachers.length + 1;
+          const { data, error } = await resilientInsert('teachers', payload);
+          if (error) throw error;
+          const inserted = data?.[0] || payload;
+          await recordAuditLog('teachers', 'INSERT', inserted.id || '', null, inserted);
+          showToast("Faculty added to Supabase!", "success");
+        }
+        closeTeacherModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // STUDENTS CRUD & PDF CREATOR
+    // =========================================================================
+    function renderStudentsTable() {
+      const tbody = document.getElementById("studentsTableBody");
+      const q = (document.getElementById("studentSearch")?.value || '').toLowerCase().trim();
+
+      const filtered = state.data.students.filter(s =>
+        (s.name || '').toLowerCase().includes(q) ||
+        String(s.roll || '').includes(q) ||
+        (s.role || '').toLowerCase().includes(q) ||
+        (s.phone || '').includes(q)
+      );
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-surface-850">
+          <td class="py-2 px-4">
+            <div class="w-8 h-8 rounded-full overflow-hidden bg-surface-800 border border-surface-700 flex items-center justify-center">
+              ${s.photo_url ? `<img src="${s.photo_url}" class="w-full h-full object-cover">` : `<span class="text-cyan-400 font-mono text-[10px] font-bold">${s.roll}</span>`}
+            </div>
+          </td>
+          <td class="py-2 px-4 font-mono font-bold text-cyan-300">${s.roll}</td>
+          <td class="py-2 px-4 font-semibold text-white">${escapeHtml(s.name)}</td>
+          <td class="py-2 px-4">${s.role ? `<span class="px-2 py-0.5 rounded bg-cyan-600/30 text-cyan-300 font-bold text-[10px]">${escapeHtml(s.role)}</span>` : '<span class="text-slate-600">-</span>'}</td>
+          <td class="py-2 px-4 font-mono text-slate-300">${escapeHtml(s.phone || '-')}</td>
+          <td class="py-2 px-4">
+            <div class="flex items-center gap-1.5 text-[10px]">
+              ${s.social_whatsapp ? '<span class="text-emerald-400 font-mono">WA</span>' : ''}
+              ${s.social_facebook ? '<span class="text-blue-400 font-mono">FB</span>' : ''}
+              ${s.social_instagram ? '<span class="text-pink-400 font-mono">IG</span>' : ''}
+              ${!s.social_whatsapp && !s.social_facebook && !s.social_instagram ? '<span class="text-slate-600">-</span>' : ''}
+            </div>
+          </td>
+          <td class="py-2 px-4 text-right space-x-2">
+            <button onclick="editStudent('${s.roll}')" class="text-cyan-400 hover:text-white font-semibold cursor-pointer">Edit</button>
+            <button onclick="requestDeleteRecord('students', 'roll', '${s.roll}', 'Roll ${s.roll}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openStudentModal(student = null) {
+      document.getElementById("studentForm").reset();
+      if (student) {
+        document.getElementById("studentModalTitle").textContent = "Edit Student";
+        document.getElementById("studentRoll").value = student.roll || '';
+        document.getElementById("studentName").value = student.name || '';
+        document.getElementById("studentRole").value = student.role || '';
+        document.getElementById("studentPhone").value = student.phone || '';
+        document.getElementById("studentEmail").value = student.email || '';
+        document.getElementById("studentFb").value = student.social_facebook || '';
+        document.getElementById("studentWa").value = student.social_whatsapp || '';
+        document.getElementById("studentInsta").value = student.social_instagram || '';
+        document.getElementById("studentPhotoUrl").value = student.photo_url || '';
+        document.getElementById("studentBio").value = student.bio || 'Member of HSC 2027 Science Section A, Kaptai.';
+        updatePreviewImage('studentPhotoPreview', student.photo_url || '', 'studentPhotoFallback');
+      } else {
+        document.getElementById("studentModalTitle").textContent = "Add Student";
+        updatePreviewImage('studentPhotoPreview', '', 'studentPhotoFallback');
+      }
+      document.getElementById("studentModal").classList.remove("hidden");
+    }
+
+    function closeStudentModal() {
+      document.getElementById("studentModal").classList.add("hidden");
+    }
+
+    function editStudent(roll) {
+      const s = state.data.students.find(x => String(x.roll) === String(roll));
+      if (s) openStudentModal(s);
+    }
+
+    async function handleSaveStudent(e) {
+      e.preventDefault();
+      const rawRoll = document.getElementById("studentRoll").value.trim();
+      const roll = String(rawRoll).padStart(2, '0');
+      const existingStudent = state.data.students.find(x => String(x.roll) === roll) || null;
+
+      const payload = {
+        roll: roll,
+        name: document.getElementById("studentName").value.trim(),
+        role: document.getElementById("studentRole").value.trim(),
+        phone: document.getElementById("studentPhone").value.trim(),
+        email: document.getElementById("studentEmail").value.trim(),
+        social_facebook: document.getElementById("studentFb").value.trim(),
+        social_whatsapp: document.getElementById("studentWa").value.trim(),
+        social_instagram: document.getElementById("studentInsta").value.trim(),
+        photo_url: document.getElementById("studentPhotoUrl").value.trim(),
+        bio: document.getElementById("studentBio").value.trim(),
+        student_group: "Science",
+        section: "A"
+      };
+
+      try {
+        const { data, error } = await supabaseClient.from('students').upsert([payload], { onConflict: 'roll' }).select();
+        if (error) throw error;
+        const savedRecord = data?.[0] || payload;
+        await recordAuditLog(
+          'students',
+          existingStudent ? 'UPDATE' : 'INSERT',
+          roll,
+          existingStudent,
+          savedRecord
+        );
+        showToast(`Student Roll ${roll} saved to Supabase!`, "success");
+        closeStudentModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function generateStudentsPDF() {
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFillColor(9, 15, 29);
+        doc.rect(0, 0, 210, 297, 'F');
+
+        doc.setTextColor(0, 229, 255);
+        doc.setFontSize(15);
+        doc.text("Bangladesh Noubahini School and College Kaptai", 14, 18);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
+        doc.text("HSC 2027 • Science Group • Section A Student Directory", 14, 25);
+
+        doc.setTextColor(148, 163, 184);
+        doc.setFontSize(8);
+        doc.text(`Official Batch Record • Generated: ${new Date().toLocaleDateString()}`, 14, 31);
+
+        const tableRows = state.data.students.map(s => [
+          s.roll || '',
+          s.name || '',
+          s.role || '-',
+          s.phone || '-',
+          s.email || '-'
+        ]);
+
+        doc.autoTable({
+          startY: 36,
+          head: [['Roll', 'Full Name', 'Badge / Appointment', 'Phone Number', 'Email Address']],
+          body: tableRows,
+          theme: 'grid',
+          headStyles: { fillColor: [14, 116, 144], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+          styles: { fontSize: 8, textColor: [226, 232, 240], fillColor: [14, 23, 42], cellPadding: 2.5 },
+          alternateRowStyles: { fillColor: [14, 23, 42] }
+          
+        });
+
+        doc.save("BNSCK_HSC27_SectionA_Students.pdf");
+        showToast("Student directory PDF exported successfully!", "success");
+      } catch (err) {
+        showToast("PDF error: " + err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // NOTICES CRUD
+    // =========================================================================
+    function renderNoticesTable() {
+      const tbody = document.getElementById("noticesTableBody");
+      tbody.innerHTML = state.data.notices.map(n => `
+        <tr class="hover:bg-surface-850">
+          <td class="py-2.5 px-4 font-mono text-slate-400">${escapeHtml(n.date || 'Bulletin')}</td>
+          <td class="py-2.5 px-4 font-bold text-white">
+            ${escapeHtml(n.title)}
+            ${n.popup && n.popup.toLowerCase().includes('pop') ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[9px] border border-rose-500/30">★ 9s POPUP</span>' : ''}
+          </td>
+          <td class="py-2.5 px-4 text-slate-300 truncate max-w-xs">${escapeHtml(n.description || '')}</td>
+          <td class="py-2.5 px-4 text-right space-x-2">
+            <button onclick="editNotice(${n.id})" class="text-cyan-400 hover:text-white font-semibold cursor-pointer">Edit</button>
+            <button onclick="requestDeleteRecord('notices', 'id', ${n.id}, '${escapeHtml(n.title)}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openNoticeModal(notice = null) {
+      document.getElementById("noticeForm").reset();
+      if (notice) {
+        document.getElementById("noticeModalTitle").textContent = "Edit Notice";
+        document.getElementById("noticeOriginalId").value = notice.id;
+        document.getElementById("noticeTitle").value = notice.title || '';
+        document.getElementById("noticePopup").value = (notice.popup && notice.popup.toLowerCase().includes('pop')) ? 'pop up' : '';
+        document.getElementById("noticeDate").value = notice.date || 'Current Bulletin';
+        document.getElementById("noticeDesc").value = notice.description || '';
+        document.getElementById("noticeUrl").value = notice.url || '';
+      } else {
+        document.getElementById("noticeModalTitle").textContent = "Create Notice";
+        document.getElementById("noticeOriginalId").value = '';
+        document.getElementById("noticePopup").value = '';
+        document.getElementById("noticeDate").value = 'Current Bulletin';
+      }
+      document.getElementById("noticeModal").classList.remove("hidden");
+    }
+
+    function closeNoticeModal() {
+      document.getElementById("noticeModal").classList.add("hidden");
+    }
+
+    function editNotice(id) {
+      const notice = state.data.notices.find(n => n.id === id);
+      if (notice) openNoticeModal(notice);
+    }
+
+    async function handleSaveNotice(e) {
+      e.preventDefault();
+      const origId = document.getElementById("noticeOriginalId").value;
+      const oldNotice = origId ? state.data.notices.find(n => String(n.id) === String(origId)) : null;
+
+      const payload = {
+        title: document.getElementById("noticeTitle").value.trim(),
+        popup: document.getElementById("noticePopup").value.trim(),
+        date: document.getElementById("noticeDate").value.trim(),
+        description: document.getElementById("noticeDesc").value.trim(),
+        url: document.getElementById("noticeUrl").value.trim()
+      };
+
+      try {
+        if (origId) {
+          payload.id = parseInt(origId);
+          const { data, error } = await supabaseClient.from('notices').update(payload).eq('id', origId).select();
+          if (error) throw error;
+          await recordAuditLog('notices', 'UPDATE', origId, oldNotice, data?.[0] || payload);
+          showToast("Notice updated in Supabase!", "success");
+        } else {
+          const { data, error } = await resilientInsert('notices', payload);
+          if (error) throw error;
+          const inserted = data?.[0] || payload;
+          await recordAuditLog('notices', 'INSERT', inserted.id || '', null, inserted);
+          showToast("Notice posted to Supabase!", "success");
+        }
+        closeNoticeModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // TIMELINE CRUD
+    // =========================================================================
+    function renderTimelineTable() {
+      const tbody = document.getElementById("timelineTableBody");
+      tbody.innerHTML = state.data.timeline.map(t => `
+        <tr class="hover:bg-surface-850">
+          <td class="py-2.5 px-4 font-mono text-cyan-300 font-semibold">${escapeHtml(t.date || '')}</td>
+          <td class="py-2.5 px-4 font-bold text-white">${escapeHtml(t.title || '')}</td>
+          <td class="py-2.5 px-4 text-slate-300 truncate max-w-sm">${escapeHtml(t.description || t.desc || '')}</td>
+          <td class="py-2.5 px-4 text-right space-x-2">
+            <button onclick="editTimeline(${t.id})" class="text-cyan-400 hover:text-white font-semibold cursor-pointer">Edit</button>
+            <button onclick="requestDeleteRecord('timeline', 'id', ${t.id}, '${escapeHtml(t.title)}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openTimelineModal(item = null) {
+      document.getElementById("timelineForm").reset();
+      if (item) {
+        document.getElementById("timelineModalTitle").textContent = "Edit Milestone";
+        document.getElementById("timelineOriginalId").value = item.id;
+        document.getElementById("timelineDate").value = item.date || '';
+        document.getElementById("timelineTitle").value = item.title || '';
+        document.getElementById("timelineDesc").value = item.description || item.desc || '';
+      } else {
+        document.getElementById("timelineModalTitle").textContent = "Add Milestone";
+        document.getElementById("timelineOriginalId").value = '';
+      }
+      document.getElementById("timelineModal").classList.remove("hidden");
+    }
+
+    function closeTimelineModal() {
+      document.getElementById("timelineModal").classList.add("hidden");
+    }
+
+    function editTimeline(id) {
+      const item = state.data.timeline.find(t => t.id === id);
+      if (item) openTimelineModal(item);
+    }
+
+    async function handleSaveTimeline(e) {
+      e.preventDefault();
+      const origId = document.getElementById("timelineOriginalId").value;
+      const oldItem = origId ? state.data.timeline.find(t => String(t.id) === String(origId)) : null;
+
+      const title = document.getElementById("timelineTitle").value.trim();
+      const date = document.getElementById("timelineDate").value.trim();
+      const desc = document.getElementById("timelineDesc").value.trim();
+
+      const candidatePayloads = [
+        { date, title, description: desc },
+        { date, title, desc: desc },
+        { title, date }
+      ];
+
+      try {
+        let saved = false;
+        let savedRecord = null;
+        for (const p of candidatePayloads) {
+          if (origId) {
+            p.id = parseInt(origId);
+            const { data, error } = await supabaseClient.from('timeline').update(p).eq('id', origId).select();
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
+          } else {
+            const { data, error } = await resilientInsert('timeline', p);
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
+          }
+        }
+        if (!saved) throw new Error("Could not save to timeline table. Check RLS policies.");
+
+        await recordAuditLog(
+          'timeline',
+          origId ? 'UPDATE' : 'INSERT',
+          origId || savedRecord?.id || '',
+          oldItem,
+          savedRecord
+        );
+
+        showToast(origId ? "Milestone updated in Supabase!" : "Milestone saved to Supabase!", "success");
+        closeTimelineModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // CAPSULE CRUD
+    // =========================================================================
+    function renderCapsuleTable() {
+      const tbody = document.getElementById("capsuleTableBody");
+      tbody.innerHTML = state.data.capsule.map(c => `
+        <tr class="hover:bg-surface-850">
+          <td class="py-2.5 px-4 font-bold text-white">${escapeHtml(c.title || '')}</td>
+          <td class="py-2.5 px-4 text-slate-300 truncate max-w-md">${escapeHtml(c.description || c.desc || '')}</td>
+          <td class="py-2.5 px-4 text-right space-x-2">
+            <button onclick="editCapsule(${c.id})" class="text-cyan-400 hover:text-white font-semibold cursor-pointer">Edit</button>
+            <button onclick="requestDeleteRecord('capsule', 'id', ${c.id}, '${escapeHtml(c.title)}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openCapsuleModal(item = null) {
+      document.getElementById("capsuleForm").reset();
+      if (item) {
+        document.getElementById("capsuleModalTitle").textContent = "Edit Memory";
+        document.getElementById("capsuleOriginalId").value = item.id;
+        document.getElementById("capsuleTitle").value = item.title || '';
+        document.getElementById("capsuleDesc").value = item.description || item.desc || '';
+      } else {
+        document.getElementById("capsuleModalTitle").textContent = "Add Memory";
+        document.getElementById("capsuleOriginalId").value = '';
+      }
+      document.getElementById("capsuleModal").classList.remove("hidden");
+    }
+
+    function closeCapsuleModal() {
+      document.getElementById("capsuleModal").classList.add("hidden");
+    }
+
+    function editCapsule(id) {
+      const item = state.data.capsule.find(c => c.id === id);
+      if (item) openCapsuleModal(item);
+    }
+
+    async function handleSaveCapsule(e) {
+      e.preventDefault();
+      const origId = document.getElementById("capsuleOriginalId").value;
+      const oldItem = origId ? state.data.capsule.find(c => String(c.id) === String(origId)) : null;
+
+      const title = document.getElementById("capsuleTitle").value.trim();
+      const desc = document.getElementById("capsuleDesc").value.trim();
+
+      const candidatePayloads = [
+        { title, description: desc },
+        { title, desc: desc },
+        { title }
+      ];
+
+      try {
+        let saved = false;
+        let savedRecord = null;
+        for (const p of candidatePayloads) {
+          if (origId) {
+            p.id = parseInt(origId);
+            const { data, error } = await supabaseClient.from('capsule').update(p).eq('id', origId).select();
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
+          } else {
+            const { data, error } = await resilientInsert('capsule', p);
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
+          }
+        }
+        if (!saved) throw new Error("Could not save to capsule table. Check RLS policies.");
+
+        await recordAuditLog(
+          'capsule',
+          origId ? 'UPDATE' : 'INSERT',
+          origId || savedRecord?.id || '',
+          oldItem,
+          savedRecord
+        );
+
+        showToast(origId ? "Memory updated in Supabase!" : "Memory saved to Supabase!", "success");
+        closeCapsuleModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // GALLERY CRUD (PHOTO + YOUTUBE VIDEO SUPPORT)
+    // =========================================================================
+    function setGalleryFilter(filterMode) {
+      state.galleryFilter = filterMode;
+      document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
+        if (btn.dataset.gfilter === filterMode) {
+          btn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'font-semibold');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'font-semibold');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      renderGalleryGrid();
+    }
+
+    function setGalleryMediaMode(mode) {
+      const photoBtn = document.getElementById("mediaModePhotoBtn");
+      const videoBtn = document.getElementById("mediaModeVideoBtn");
+      const dropzone = document.getElementById("galleryDropzone");
+      const urlLabel = document.getElementById("galleryUrlLabel");
+      const urlInput = document.getElementById("galleryUrl");
+      const tagInput = document.getElementById("galleryTag");
+
+      if (mode === 'video') {
+        videoBtn.classList.add("bg-rose-500/20", "text-rose-300");
+        videoBtn.classList.remove("text-slate-400");
+        photoBtn.classList.remove("bg-cyan-500/20", "text-cyan-300");
+        photoBtn.classList.add("text-slate-400");
+        dropzone.classList.add("hidden");
+        urlLabel.textContent = "YouTube Video URL (watch, youtu.be, shorts, embed) *";
+        urlInput.placeholder = "https://www.youtube.com/watch?v=... or https://youtu.be/...";
+        if (tagInput.value === 'CAMPUS') tagInput.value = 'VIDEO';
+      } else {
+        photoBtn.classList.add("bg-cyan-500/20", "text-cyan-300");
+        photoBtn.classList.remove("text-slate-400");
+        videoBtn.classList.remove("bg-rose-500/20", "text-rose-300");
+        videoBtn.classList.add("text-slate-400");
+        dropzone.classList.remove("hidden");
+        urlLabel.textContent = "Photo Image (Choose file or paste direct URL) *";
+        urlInput.placeholder = "Paste direct image URL or upload above";
+        if (tagInput.value === 'VIDEO') tagInput.value = 'CAMPUS';
+      }
+      lucide.createIcons();
+    }
+
+    function renderGalleryGrid() {
+      const grid = document.getElementById("galleryGrid");
+      if (!grid) return;
+
+      const allItems = state.data.gallery || [];
+      const filteredItems = allItems.filter(g => {
+        const mediaUrl = g.url || g.image_url || g.photo_url || g.image || g.photo || g.src || '';
+        const isYt = Boolean(extractYouTubeVideoId(mediaUrl));
+        if (state.galleryFilter === 'VIDEO') return isYt;
+        if (state.galleryFilter === 'PHOTO') return !isYt;
+        return true;
+      });
+
+      if (filteredItems.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-12 text-center border-2 border-dashed border-surface-700 rounded-3xl p-6">
+            <i data-lucide="film" class="w-10 h-10 text-slate-500 mx-auto mb-3"></i>
+            <h4 class="text-sm font-semibold text-white">No ${state.galleryFilter === 'VIDEO' ? 'Videos' : state.galleryFilter === 'PHOTO' ? 'Photos' : 'Media'} Found</h4>
+            <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Click the button below to upload a photo or share a YouTube video link with automatic thumbnail preview.</p>
+            <button onclick="openGalleryModal()" class="mt-4 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Photo or Video</span>
+            </button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      grid.innerHTML = filteredItems.map(g => {
+        const mediaUrl = g.url || g.image_url || g.photo_url || g.image || g.photo || g.src || '';
+        const ytId = extractYouTubeVideoId(mediaUrl);
+        const isVideo = Boolean(ytId);
+        const displayThumbSrc = isVideo ? getYouTubeThumbnailUrl(ytId, 'hqdefault') : mediaUrl;
+        const photoTitle = g.title || g.name || g.caption || 'Untitled Media';
+        const photoTag = g.tag || g.category || (isVideo ? 'VIDEO' : 'CAMPUS');
+        const photoDesc = g.description || g.desc || g.details || 'No caption entered.';
+        const recordId = g.id;
+
+        return `
+          <div class="bg-surface-900 border ${isVideo ? 'border-rose-500/35' : 'border-surface-700'} rounded-2xl overflow-hidden p-3 flex flex-col justify-between group shadow-sm">
+            <div>
+              <div onclick="${isVideo ? `openVideoPreviewById('${recordId}')` : ''}" class="h-40 bg-surface-850 rounded-xl overflow-hidden mb-2.5 relative flex items-center justify-center ${isVideo ? 'cursor-pointer' : ''}">
+                <img src="${escapeHtml(displayThumbSrc)}" alt="${escapeHtml(photoTitle)}" 
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+                  onerror="this.src='https://placehold.co/600x400/090f1d/00e5ff?text=Preview+Unavailable'">
+                
+                ${isVideo ? `
+                  <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition flex items-center justify-center">
+                    <div class="w-11 h-11 rounded-full bg-rose-600/95 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                      <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                    </div>
+                  </div>
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-rose-600/95 text-white font-mono text-[9px] uppercase font-bold flex items-center gap-1 shadow">
+                    <i data-lucide="youtube" class="w-3 h-3"></i>
+                    <span>VIDEO</span>
+                  </span>
+                ` : ''}
+
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/80 text-cyan-300 font-mono text-[9px] uppercase font-bold border border-cyan-400/30">${escapeHtml(photoTag)}</span>
+              </div>
+              <h4 class="font-bold text-white text-xs truncate">${escapeHtml(photoTitle)}</h4>
+              <p class="text-[11px] text-slate-400 line-clamp-2 mt-1 leading-snug">${escapeHtml(photoDesc)}</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-surface-800 flex items-center justify-between text-xs gap-1.5">
+              <div class="flex items-center gap-2.5">
+                <button onclick="editGallery('${recordId}')" class="text-cyan-400 hover:text-white font-semibold flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                  <span>Edit</span>
+                </button>
+                ${isVideo ? `
+                  <button onclick="openVideoPreviewById('${recordId}')" class="text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                    <span>Watch</span>
+                  </button>
+                  <a href="${escapeHtml(mediaUrl)}" target="_blank" rel="noopener noreferrer" title="Open YouTube Link" class="text-slate-400 hover:text-white flex items-center">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  </a>
+                ` : ''}
+              </div>
+              <button onclick="requestDeleteRecord('gallery', 'id', '${recordId}', '${escapeHtml(photoTitle)}')" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openGalleryModal(item = null) {
+      document.getElementById("galleryForm").reset();
+      const previewImg = document.getElementById("galleryLiveImg");
+      const previewPlc = document.getElementById("galleryPreviewPlc");
+      const ytOverlay = document.getElementById("galleryYtPlayOverlay");
+      const testPlayBtn = document.getElementById("galleryTestPlayBtn");
+      const ytHint = document.getElementById("ytDetectedHint");
+
+      if (item) {
+        document.getElementById("galleryModalTitle").textContent = "Edit Photo / Video Details";
+        document.getElementById("galleryOriginalId").value = item.id;
+        document.getElementById("galleryTitle").value = item.title || item.name || '';
+        document.getElementById("galleryTag").value = item.tag || item.category || 'CAMPUS';
+        document.getElementById("galleryOrder").value = item.display_order || 1;
+        const mediaUrl = item.url || item.image_url || item.photo_url || item.src || '';
+        document.getElementById("galleryUrl").value = mediaUrl;
+        document.getElementById("galleryDesc").value = item.description || item.desc || '';
+        const isYt = Boolean(extractYouTubeVideoId(mediaUrl));
+        setGalleryMediaMode(isYt ? 'video' : 'photo');
+        updateGalleryPreview(mediaUrl);
+      } else {
+        document.getElementById("galleryModalTitle").textContent = "Add Photo or YouTube Video";
+        document.getElementById("galleryOriginalId").value = '';
+        document.getElementById("galleryTag").value = 'CAMPUS';
+        document.getElementById("galleryOrder").value = state.data.gallery.length + 1;
+        document.getElementById("galleryUrl").value = '';
+        setGalleryMediaMode('photo');
+        previewImg.classList.add("hidden");
+        ytOverlay.classList.add("hidden");
+        testPlayBtn.classList.add("hidden");
+        ytHint.classList.add("hidden");
+        previewPlc.classList.remove("hidden");
+      }
+      document.getElementById("galleryModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeGalleryModal() {
+      document.getElementById("galleryModal").classList.add("hidden");
+    }
+
+    function handleGalleryPreviewImgError(imgEl) {
+      imgEl.classList.add('hidden');
+      document.getElementById('galleryYtPlayOverlay').classList.add('hidden');
+      document.getElementById('galleryTestPlayBtn').classList.add('hidden');
+      document.getElementById('galleryPreviewPlc').classList.remove('hidden');
+    }
+
+    function updateGalleryPreview(url) {
+      const previewImg = document.getElementById("galleryLiveImg");
+      const previewPlc = document.getElementById("galleryPreviewPlc");
+      const ytOverlay = document.getElementById("galleryYtPlayOverlay");
+      const testPlayBtn = document.getElementById("galleryTestPlayBtn");
+      const ytHint = document.getElementById("ytDetectedHint");
+
+      const trimmed = (url || '').trim();
+      const ytId = extractYouTubeVideoId(trimmed);
+
+      if (ytId) {
+        previewImg.src = getYouTubeThumbnailUrl(ytId, 'hqdefault');
+        previewImg.classList.remove("hidden");
+        previewPlc.classList.add("hidden");
+        ytOverlay.classList.remove("hidden");
+        testPlayBtn.classList.remove("hidden");
+        ytHint.classList.remove("hidden");
+        lucide.createIcons();
+      } else if (trimmed.length > 4) {
+        previewImg.src = trimmed;
+        previewImg.classList.remove("hidden");
+        previewPlc.classList.add("hidden");
+        ytOverlay.classList.add("hidden");
+        testPlayBtn.classList.add("hidden");
+        ytHint.classList.add("hidden");
+      } else {
+        previewImg.classList.add("hidden");
+        ytOverlay.classList.add("hidden");
+        testPlayBtn.classList.add("hidden");
+        ytHint.classList.add("hidden");
+        previewPlc.classList.remove("hidden");
+      }
+    }
+
+    function previewCurrentModalVideo() {
+      const rawUrl = document.getElementById("galleryUrl").value.trim();
+      const title = document.getElementById("galleryTitle").value.trim() || "YouTube Video Preview";
+      const desc = document.getElementById("galleryDesc").value.trim() || "Live preview from gallery editor.";
+      openVideoPlayerModal(rawUrl, title, desc);
+    }
+
+    function openVideoPreviewById(recordId) {
+      const item = (state.data.gallery || []).find(g => String(g.id) === String(recordId));
+      if (!item) return;
+      const mediaUrl = item.url || item.image_url || item.photo_url || item.src || '';
+      const title = item.title || item.name || 'YouTube Video';
+      const desc = item.description || item.desc || '';
+      openVideoPlayerModal(mediaUrl, title, desc);
+    }
+
+    function openVideoPlayerModal(url, title, desc) {
+      const ytId = extractYouTubeVideoId(url);
+      if (!ytId) {
+        showToast("Invalid YouTube link for playback", "error");
+        return;
+      }
+      document.getElementById("videoPreviewTitle").textContent = title;
+      document.getElementById("videoPreviewDesc").textContent = desc || "No description provided.";
+      document.getElementById("videoPreviewExternalLink").href = url;
+      document.getElementById("videoPreviewIframe").src = getYouTubeEmbedUrl(ytId);
+      document.getElementById("videoPreviewModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeVideoPreviewModal() {
+      document.getElementById("videoPreviewIframe").src = "";
+      document.getElementById("videoPreviewModal").classList.add("hidden");
+    }
+
+    function editGallery(id) {
+      const item = state.data.gallery.find(g => String(g.id) === String(id));
+      if (item) openGalleryModal(item);
+    }
+
+    async function handleSaveGallery(e) {
+      e.preventDefault();
+      if (!supabaseClient) initSupabase();
+
+      const origId = document.getElementById("galleryOriginalId").value.trim();
+      const oldPhoto = origId ? state.data.gallery.find(g => String(g.id) === String(origId)) : null;
+
+      const title = document.getElementById("galleryTitle").value.trim();
+      const tag = (document.getElementById("galleryTag").value.trim() || 'CAMPUS').toUpperCase();
+      const display_order = parseInt(document.getElementById("galleryOrder").value) || (state.data.gallery.length + 1);
+      const url = document.getElementById("galleryUrl").value.trim();
+      const desc = document.getElementById("galleryDesc").value.trim();
+
+      if (!url) {
+        showToast("Please upload an image, provide an image URL, or enter a YouTube link", "error");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveGalleryBtn");
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<span>Saving to Supabase...</span>`;
+
+      const candidates = [
+        { title, tag, display_order, url, description: desc },
+        { title, tag, display_order, image_url: url, description: desc },
+        { title, tag, display_order, photo_url: url, description: desc },
+        { title, tag, display_order, url, desc: desc },
+        { title, url, description: desc },
+        { title, image_url: url, description: desc },
+        { title, url, desc: desc },
+        { title, image_url: url },
+        { title, url }
+      ];
+
+      const isRealRemoteUpdate = Boolean(origId && !String(origId).startsWith('local_'));
+      let lastErrorMessage = '';
+      let saveSuccessful = false;
+      let savedRecord = null;
+
+      try {
+        for (const payload of candidates) {
+          try {
+            if (isRealRemoteUpdate) {
+              const filterVal = isNaN(origId) ? origId : parseInt(origId);
+              const { data, error } = await supabaseClient.from('gallery').update(payload).eq('id', filterVal).select();
+              if (!error) {
+                saveSuccessful = true;
+                savedRecord = data?.[0] || payload;
+                break;
+              } else {
+                lastErrorMessage = error.message;
+              }
+            } else {
+              const { data, error } = await resilientInsert('gallery', payload);
+              if (!error) {
+                saveSuccessful = true;
+                savedRecord = data?.[0] || payload;
+                break;
+              } else {
+                lastErrorMessage = error.message;
+              }
+            }
+          } catch (itemErr) {
+            lastErrorMessage = itemErr.message;
+          }
+        }
+
+        if (!saveSuccessful) {
+          showToast(`Supabase Table Notice: ${lastErrorMessage || 'Check RLS permissions'}`, "error");
+        } else {
+          await recordAuditLog(
+            'gallery',
+            isRealRemoteUpdate ? 'UPDATE' : 'INSERT',
+            origId || savedRecord?.id || '',
+            oldPhoto,
+            savedRecord
+          );
+          showToast(isRealRemoteUpdate ? "Gallery media updated in Supabase!" : "Gallery media saved to Supabase!", "success");
+        }
+
+        let localGallery = JSON.parse(localStorage.getItem('bnsck_custom_gallery') || '[]');
+        const localRecord = {
+          id: origId || ('local_' + Date.now()),
+          title,
+          tag,
+          display_order,
+          url,
+          description: desc
+        };
+
+        if (origId) {
+          localGallery = localGallery.map(g => String(g.id) === String(origId) ? localRecord : g);
+          const idx = state.data.gallery.findIndex(g => String(g.id) === String(origId));
+          if (idx !== -1) state.data.gallery[idx] = localRecord;
+        } else {
+          localGallery.unshift(localRecord);
+          state.data.gallery.unshift(localRecord);
+        }
+        localStorage.setItem('bnsck_custom_gallery', JSON.stringify(localGallery));
+
+        renderGalleryGrid();
+        updateBadges();
+        closeGalleryModal();
+
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast("Save error: " + err.message, "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = `<span>Save Media</span>`;
+      }
+    }
+
+    // =========================================================================
+    // IN-APP CONFIRMATION MODAL & DELETE
+    // =========================================================================
+    let pendingDeletion = null;
+
+    function requestDeleteRecord(table, col, val, label) {
+      pendingDeletion = { table, col, val };
+      document.getElementById("confirmModalTitle").textContent = `Delete ${label}?`;
+      document.getElementById("confirmModalDesc").textContent = `This will permanently remove the record from '${table}'.`;
+      
+      const actionBtn = document.getElementById("confirmModalActionBtn");
+      actionBtn.onclick = executePendingDeletion;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.add("hidden");
+      pendingDeletion = null;
+    }
+
+    async function executePendingDeletion() {
+      if (!pendingDeletion) return;
+      const { table, col, val } = pendingDeletion;
+
+      const collection = state.data[table] || [];
+      const oldRecord = collection.find(item => String(item[col]) === String(val)) || null;
+
+      try {
+        if (supabaseClient) {
+          const targetVal = (!isNaN(val) && typeof val !== 'boolean') ? parseInt(val) : val;
+          const { error } = await supabaseClient.from(table).delete().eq(col, targetVal);
+          if (error) throw error;
+        }
+
+        if (table === 'gallery') {
+          let localGal = JSON.parse(localStorage.getItem('bnsck_custom_gallery') || '[]');
+          localGal = localGal.filter(g => String(g.id) !== String(val));
+          localStorage.setItem('bnsck_custom_gallery', JSON.stringify(localGal));
+          state.data.gallery = state.data.gallery.filter(g => String(g.id) !== String(val));
+        }
+
+        await recordAuditLog(table, 'DELETE', val, oldRecord, null);
+
+        showToast("Record removed from database", "info");
+        closeConfirmModal();
+        await loadSupabaseData(false);
+      } catch (err) {
+        showToast(err.message, "error");
+        closeConfirmModal();
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+      const target = document.getElementById("tab-" + tab);
+      if (target) target.classList.remove("hidden");
+
+      const titles = {
+        dashboard: ["Dashboard Overview", "Class Section A direct control console"],
+        teachers: ["Faculty & Mentors", "Manage teachers, designations & contact details"],
+        students: ["Students Directory", "Section A roster, appointments & social handles"],
+        notices: ["Notice Board", "Publish bulletins & 9-second modal announcements"],
+        timeline: ["Academic Timeline", "Milestones & batch journey events"],
+        capsule: ["Time Capsule", "Archived class memories & stories"],
+        gallery: ["Photo & Video Gallery", "Campus photos & YouTube video repository"],
+        logs: ["Audit Logs", "Track which admin email edited data and exact field changes"],
+        settings: ["Settings & Zoho Mail", "Official mail gateway & console preferences"]
+      };
+
+      if (titles[tab]) {
+        document.getElementById("topBarTitle").textContent = titles[tab][0];
+        document.getElementById("topBarSubtitle").textContent = titles[tab][1];
+      }
+
+      if (tab === 'logs') {
+        fetchAuditLogs(false);
+      }
+
+      document.querySelectorAll(".nav-link").forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add("bg-cyan-600/20", "text-cyan-300", "font-semibold");
+          btn.classList.remove("text-slate-300");
+        } else {
+          btn.classList.remove("bg-cyan-600/20", "text-cyan-300", "font-semibold");
+          btn.classList.add("text-slate-300");
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      sb.classList.toggle("-translate-x-full");
+      bd.classList.toggle("hidden");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl fade-in ${
+        type === 'success' ? 'bg-emerald-950 border-emerald-500/40 text-emerald-200' :
+        type === 'error' ? 'bg-rose-950 border-rose-500/40 text-rose-200' :
+        'bg-surface-850 border-surface-700 text-slate-200'
+      }`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    // =========================================================================
+    // STORAGE UPLOADER & COMPRESSION
+    // =========================================================================
+    async function uploadToSupabaseStorageBucket(file, folder = 'gallery') {
+      if (!supabaseClient) initSupabase();
+
+      const candidateBuckets = [CONFIG.STORAGE_BUCKET || 'data', 'bnsck', 'gallery', 'photos', 'images', 'public'];
+      const cleanName = `${folder}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+
+      let lastError = null;
+
+      for (const bucket of candidateBuckets) {
+        try {
+          const { data, error } = await supabaseClient.storage
+            .from(bucket)
+            .upload(cleanName, file, { cacheControl: '3600', upsert: true });
+
+          if (!error && data) {
+            const { data: urlData } = supabaseClient.storage
+              .from(bucket)
+              .getPublicUrl(cleanName);
+
+            if (urlData && urlData.publicUrl) {
+              return urlData.publicUrl;
+            }
+          } else if (error) {
+            lastError = error;
+          }
+        } catch (e) {
+          lastError = e;
+        }
+      }
+
+      throw lastError || new Error("Storage buckets not accessible. Check bucket public access or policies.");
+    }
+
+    function compressImageFile(file, maxWidth = 900, maxHeight = 900, quality = 0.70) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth || h > maxHeight) {
+              if (w / h > maxWidth / maxHeight) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              } else {
+                w = Math.round((w * maxHeight) / h);
+                h = maxHeight;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error("Image failed to load for compression"));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("File reading failed"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleStorageUpload(event, folder, inputId, previewImgId, submitBtnId) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const submitBtn = submitBtnId ? document.getElementById(submitBtnId) : null;
+      const targetInput = document.getElementById(inputId);
+      let origBtnText = '';
+
+      if (submitBtn) {
+        origBtnText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Uploading Image...</span>`;
+      }
+
+      showToast(`Uploading ${file.name}...`, 'info');
+
+      try {
+        let finalImageUrl = '';
+
+        try {
+          finalImageUrl = await uploadToSupabaseStorageBucket(file, folder);
+          showToast('Image uploaded directly to Supabase Storage!', 'success');
+        } catch (storageErr) {
+          finalImageUrl = await compressImageFile(file);
+          showToast('Image compressed & prepared for database saving!', 'info');
+        }
+        
+        if (targetInput) {
+          targetInput.value = finalImageUrl;
+          targetInput.dispatchEvent(new Event('input'));
+        }
+
+        if (previewImgId) {
+          const previewImg = document.getElementById(previewImgId);
+          if (previewImg) {
+            previewImg.src = finalImageUrl;
+            previewImg.classList.remove('hidden');
+            const previewPlc = document.getElementById('galleryPreviewPlc');
+            if (previewPlc) previewPlc.classList.add('hidden');
+          }
+        }
+      } catch (err) {
+        showToast(`Image processing error: ${err.message}`, 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origBtnText;
+        }
+        event.target.value = '';
+      }
+    }
+
+    function updatePreviewImage(imgId, url, fallbackId) {
+      const img = document.getElementById(imgId);
+      const fallback = fallbackId ? document.getElementById(fallbackId) : null;
+      if (!img) return;
+
+      if (url && url.trim().length > 5) {
+        img.src = url.trim();
+        img.classList.remove('hidden');
+        if (fallback) fallback.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        if (fallback) fallback.classList.remove('hidden');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      initSupabase();
+      lucide.createIcons();
+      await restoreAuthSession();
+    });
+  </script>
+</body>
+</html>
